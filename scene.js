@@ -445,9 +445,14 @@ window.KrollionScene = (function () {
   }
 
   // Grisen går i 4 billeder. Benene rører jorden, og billedtakten følger farten.
+  var SKINIMG = {};
   function pigFrame(t) {
-    if (!walking) return IMG.pig0 || sprite;
-    var f = Math.floor(t / (140 / Math.max(1, speed * 0.8))) % 4;
+    var f = walking ? Math.floor(t / (140 / Math.max(1, speed * 0.8))) % 4 : 0;
+    if (skin && skin.id !== "patte") {
+      if (skin.id === "skater") f = 0;   // skateren glider på brættet
+      var set = SKINIMG[skin.id];
+      if (set && set[f]) return set[f];
+    }
     return IMG["pig" + f] || sprite;
   }
 
@@ -462,10 +467,6 @@ window.KrollionScene = (function () {
     mctx.fillRect(Math.round(x - w * 0.4), Math.round(feetY - 2), Math.round(w * 0.8), 4);
     mctx.globalAlpha = ga;
     var sx = w / img.width, sy = h / img.height, ox = Math.round(x - w / 2), oy = Math.round(feetY - h);
-    var lift = skin && skin.acc && skin.acc.indexOf("skateboard") >= 0 ? Math.round(14 * sy) : 0;
-    oy -= lift;
-    if (skin && skin.acc) drawAcc(skin.acc, true, ox, oy, sx, sy, t);
-    if (skin && skin.tint && !golden) img = tinted(img, skin.tint);
     if (golden) {
       if (!img._gold) {
         var g = document.createElement("canvas"); g.width = img.width; g.height = img.height;
@@ -476,7 +477,6 @@ window.KrollionScene = (function () {
       img = img._gold;
     }
     mctx.drawImage(img, ox, oy, w, h);
-    if (skin && skin.acc) drawAcc(skin.acc, false, ox, oy, sx, sy, t);
   }
 
   function drawAcc(list, back, ox, oy, sx, sy, t) {
@@ -520,7 +520,10 @@ window.KrollionScene = (function () {
   }
   function setSkin(s) {
     skin = s;
-    (s && s.acc || []).forEach(function (k) { if (!ACC[k]) loadImg("assets/skins/" + k + ".png", function (i) { ACC[k] = i; }); });
+    if (s && s.id !== "patte" && !SKINIMG[s.id]) {
+      var set = SKINIMG[s.id] = [];
+      [0, 1, 2, 3].forEach(function (i) { loadImg("assets/skins/" + s.id + "_" + i + ".png", function (im) { set[i] = im; }); });
+    }
   }
 
   // Støv bag grisen, når den løber hurtigt

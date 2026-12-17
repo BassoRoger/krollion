@@ -2,15 +2,15 @@
 window.KrollionSkins = (function () {
   var LIST = [
     { id: "patte",  name: "Pattegris",       days: 1,   desc: "Lille og lyserød" },
-    { id: "mudder", name: "Mudderso",        days: 3,   desc: "Dækket af mudder", tint: "mud" },
-    { id: "vild",   name: "Vildsvin",        days: 5,   desc: "Brun pels og stødtænder", tint: "boar" },
-    { id: "cool",   name: "Solbrillegris",   days: 7,   desc: "Solbriller og guldkæde", acc: ["sunglasses", "chain"] },
-    { id: "bonde",  name: "Bondegris",       days: 10,  desc: "Stråhat på hovedet", acc: ["hat"] },
-    { id: "skater", name: "Skatergris",      days: 14,  desc: "Kasket og skateboard", acc: ["cap", "skateboard"] },
-    { id: "rocker", name: "Rockergris",      days: 21,  desc: "El-guitar på ryggen", acc: ["guitar", "sunglasses"] },
-    { id: "astro",  name: "Astronautgris",   days: 30,  desc: "Glaskuppel og rumdragt", acc: ["helmet"] },
-    { id: "konge",  name: "Kongegris",       days: 50,  desc: "Krone og kappe", acc: ["cape", "crown"] },
-    { id: "guld",   name: "Guldgrisen",      days: 100, desc: "Massivt guld", tint: "gold" }
+    { id: "mudder", name: "Mudderso",        days: 3,   desc: "Dækket af mudder" },
+    { id: "vild",   name: "Vildsvin",        days: 5,   desc: "Brun pels og stødtænder" },
+    { id: "cool",   name: "Solbrillegris",   days: 7,   desc: "Solbriller og guldkæde" },
+    { id: "bonde",  name: "Bondegris",       days: 10,  desc: "Stråhat og halstørklæde" },
+    { id: "skater", name: "Skatergris",      days: 14,  desc: "Kasket og skateboard" },
+    { id: "rocker", name: "Punkgris",        days: 21,  desc: "Hanekam og nittehalsbånd" },
+    { id: "astro",  name: "Astronautgris",   days: 30,  desc: "Glaskuppel og rumdragt" },
+    { id: "konge",  name: "Kongegris",       days: 50,  desc: "Krone og kappe" },
+    { id: "guld",   name: "Guldgrisen",      days: 100, desc: "Massivt guld" }
   ];
   var KEY = "krollion-streak", SKEY = "krollion-skin";
   function today() { var d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); }
