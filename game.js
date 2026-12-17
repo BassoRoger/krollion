@@ -6,8 +6,8 @@
   var LAUNCH = new Date(2026, 11, 18); // dag 1
   var PRICE = "30 kr.";
   var RERUN_PRICE = "5 kr.";
-  var RERUN_LINK = "https://buy.stripe.com/test_dRmcMXfXF45x9rM2TcdEs01";   // Stripe-betalingslink til en ny daglig tur
-  var STRIPE_LINK = "https://buy.stripe.com/test_dRm9ALeTB0Tl5bwdxQdEs00"; // indsæt Stripe Payment Link her
+  var RERUN_LINK = "https://buy.stripe.com/dRmcMXfXF45x9rM2TcdEs01";   // Stripe-betalingslink til en ny daglig tur
+  var STRIPE_LINK = "https://buy.stripe.com/dRm9ALeTB0Tl5bwdxQdEs00"; // indsæt Stripe Payment Link her
 
   // Sjældenhed: andelen af spillere med samme svar.
   var TIERS = [
