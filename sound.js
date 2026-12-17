@@ -1,0 +1,81 @@
+// Krøllions lyde. Alle lyde laves i browseren med Web Audio, så der er ingen lydfiler.
+window.KrollionSound = (function () {
+  "use strict";
+  var ac = null, master = null;
+  var muted = localStorage.getItem("krollion-muted") === "1";
+
+  function ctx() {
+    if (!ac) {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+    }
+    if (ac.state === "suspended") ac.resume();
+    return ac;
+  }
+
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function noise(dur, vol, delay, from, to) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0);
+    var len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(from || 800, t); f.frequency.exponentialRampToValueAtTime(to || 800, t + dur);
+    var g = c.createGain(); g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t);
+  }
+
+  var S = {
+    // grisen sendes af sted: lille fanfare
+    start: function () { [392, 494, 587, 784].forEach(function (f, i) { tone(f, 0.12, "square", 0.12, i * 0.08); }); },
+    // nedtælling før spørgsmålet
+    count: function (last) { tone(last ? 880 : 520, last ? 0.18 : 0.08, "square", 0.12); },
+    // tastetryk
+    key: function () { tone(1400 + Math.random() * 300, 0.02, "square", 0.03); },
+    // forkert svar: dybt brum
+    wrong: function () { tone(160, 0.22, "sawtooth", 0.14, 0, 110); noise(0.12, 0.08, 0, 300, 200); },
+    // forslag "Mente du ...?"
+    hint: function () { tone(660, 0.08, "triangle", 0.12); tone(880, 0.1, "triangle", 0.12, 0.07); },
+    // rigtigt svar: grisen gnasker
+    chomp: function () { for (var i = 0; i < 3; i++) noise(0.06, 0.18, i * 0.11, 1800, 600); },
+    // grisen løber: korte trin, hurtigere ved sjældne svar
+    step: function () { tone(120 + Math.random() * 20, 0.04, "triangle", 0.08); },
+    // niveauet afsløres: højere og længere jo sjældnere (0 til 4)
+    tier: function (n) {
+      var notes = [[523], [523, 659], [523, 659, 784], [523, 659, 784, 1047], [523, 659, 784, 1047, 1319, 1568]][n] || [523];
+      notes.forEach(function (f, i) { tone(f, 0.16 + (i === notes.length - 1 ? 0.25 : 0), "square", 0.11, i * 0.09); });
+      if (n === 4) noise(0.6, 0.06, 0.45, 6000, 9000);
+    },
+    // grisen fik ikke noget: stempel
+    stamp: function () { noise(0.09, 0.3, 0, 400, 150); tone(90, 0.12, "sine", 0.25); },
+    // tiden er ved at løbe ud
+    tick: function () { tone(1000, 0.04, "square", 0.08); },
+    // lastbilen
+    engine: function (dur) { tone(55, dur, "sawtooth", 0.06, 0, 70); noise(dur, 0.05, 0, 200, 260); },
+    clunk: function () { noise(0.1, 0.3, 0, 300, 120); tone(70, 0.15, "sine", 0.2); },
+    oink: function () { tone(300, 0.12, "sawtooth", 0.1, 0, 520); tone(480, 0.14, "sawtooth", 0.08, 0.13, 260); },
+    // vægten vises
+    weigh: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.12, i * 0.12); }); },
+    click: function () { tone(900, 0.03, "square", 0.05); }
+  };
+
+  return {
+    play: function (name, arg) { if (!muted && S[name]) try { S[name](arg); } catch (e) {} },
+    isMuted: function () { return muted; },
+    toggle: function () { muted = !muted; localStorage.setItem("krollion-muted", muted ? "1" : "0"); if (!muted) ctx(); return muted; },
+    unlock: function () { ctx(); }
+  };
+})();

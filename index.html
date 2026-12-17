@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krøllion</title>
+<link rel="stylesheet" href="style.css?v=1797525804">
+</head>
+<body>
+<canvas id="scene" aria-label="Grisen går fra stalden mod slagteriet"></canvas>
+
+<header class="hud" id="hud" hidden>
+  <div class="chip"><small>Vægt</small><b id="hud-dist">30 kg</b></div>
+  <div class="pips-wrap"><ol id="pips" class="pips"></ol><small id="hud-q"></small></div>
+  <div class="hud-spacer"></div>
+</header>
+
+<button class="corner-btn icon menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+<div class="corner-right">
+  <button class="corner-btn icon" id="sound-btn" type="button"></button>
+  <button class="corner-btn icon" id="settings-btn" type="button" aria-label="Indstillinger"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 2h4v3l2 1 2-2 3 3-2 2 1 2h3v4h-3l-1 2 2 2-3 3-2-2-2 1v3h-4v-3l-2-1-2 2-3-3 2-2-1-2H2v-4h3l1-2-2-2 3-3 2 2 2-1z" fill="currentColor"/><circle cx="12" cy="12" r="3.2" fill="#fbf6ec"/></svg></button>
+  <button class="corner-btn icon" id="stats-btn" type="button" aria-label="Mine tal"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+</div>
+<nav class="drawer" id="drawer" aria-label="Menu" hidden>
+  <div class="drawer-head"><div><div class="kicker">Krøllion</div><h2 class="menu-title">Menu</h2></div><button class="corner-btn icon" id="drawer-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="menu-grid">
+    <button class="tile" data-go="play" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 4l12 8-12 8z" fill="currentColor"/></svg><b>Spil</b><span>Dagens tur</span></button>
+    <button class="tile" data-go="howto" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01" stroke-width="3"/></svg><b>Regler</b><span>Sådan spiller du</span></button>
+    <button class="tile" data-go="board" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 0 1-12 0z"/><path d="M6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3"/></svg><b>Topliste</b><span>Dagens tungeste grise</span></button>
+    <button class="tile" data-go="archive" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Arkiv</b><span>Tidligere dage</span></button>
+    <button class="tile" data-go="unlimited" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6.5 8.5C3 8.5 3 15.5 6.5 15.5S11 12 12 12s2.5 3.5 5.5 3.5 3.5-7 0-7S13 12 12 12 10 8.5 6.5 8.5z"/></svg><b>Unlimited</b><span>Spil så meget du vil</span></button>
+    <button class="tile" data-go="stats" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><b>Mine tal</b><span>Din historik</span></button>
+    <button class="tile" data-go="settings" type="button"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><b>Indstillinger</b><span>Lyd, grafik, konto</span></button>
+  </div>
+  <div class="menu-foot"><a href="betingelser.html"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Betingelser</a><a href="privatliv.html"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Privatliv</a></div>
+</nav>
+<div class="drawer-shade" id="drawer-shade" hidden></div>
+
+<aside class="ad rail left" aria-label="Annonce">Annonce 160 × 600</aside>
+<aside class="ad rail right" aria-label="Annonce">Annonce 160 × 600</aside>
+<div class="crt" aria-hidden="true"></div>
+<main id="ui" class="ui"></main>
+<div id="modal" class="modal" hidden></div>
+
+<script src="questions.js?v=1797525804"></script>
+<script src="config.js?v=1797525804"></script>
+<script src="settings.js?v=1797525804"></script>
+<script src="auth.js?v=1797525804"></script>
+<script src="sound.js?v=1797525804"></script>
+<script src="leaderboard.js?v=1797525804"></script>
+  <script src="scene.js?v=1797525804"></script>
+<script src="game.js?v=1797525804"></script>
+</body>
+</html>
