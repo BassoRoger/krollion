@@ -27,17 +27,38 @@ window.KrollionBoard = (function () {
       localStorage.setItem("krollion-board-" + day, JSON.stringify(l));
       return Promise.resolve();
     }
-    return fetch(SUPABASE_URL + "/rest/v1/scores", {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ day: day, name: name, points: points })
+    // kun med Google-login: én række pr. konto og dag, en ny tur overskriver den gamle
+    var A = window.KrollionAuth, u = A && A.user();
+    if (!u) return Promise.resolve({ error: "login" });
+    return A.client().then(function (c) {
+      return c.from("scores").upsert({ day: day, name: name, points: points, user_id: u.id }, { onConflict: "day,user_id" });
     });
+  }
+
+  // fingeraftryk af browseren (ens i almindeligt og inkognito vindue); serveren lægger netværket til og gemmer kun et hash
+  function fingerprint() {
+    var parts = [navigator.userAgent, navigator.language, screen.width + "x" + screen.height + "x" + screen.colorDepth,
+      new Date().getTimezoneOffset(), navigator.hardwareConcurrency, navigator.platform, window.devicePixelRatio];
+    try {
+      var c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 220; c.height = 30;
+      g.textBaseline = "top"; g.font = "16px Arial"; g.fillStyle = "#e8869a"; g.fillRect(0, 0, 220, 30);
+      g.fillStyle = "#3a1f14"; g.fillText("Krøllion øf 🐷 1234", 4, 6); parts.push(c.toDataURL().slice(-80));
+    } catch (e) {}
+    return parts.join("|");
+  }
+  function claim(day) {
+    if (!online) return Promise.resolve(true);
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/claim_play", {
+      method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ d: day, fp: fingerprint() })
+    }).then(function (r) { return r.ok ? r.json() : true; }).catch(function () { return true; });
   }
 
   return {
     online: online,
     list: list,
     submit: submit,
+    claim: claim,
     sent: function (day) { return localStorage.getItem("krollion-sent-" + day) === "1"; },
     name: function () { return localStorage.getItem("krollion-name") || ""; }
   };

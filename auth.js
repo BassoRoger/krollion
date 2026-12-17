@@ -27,6 +27,7 @@ window.KrollionAuth = (function () {
   return {
     ready: ready,
     user: function () { return user; },
+    client: load,
     onChange: function (f) { listeners.push(f); },
     signIn: function () { return load().then(function (c) { if (c) return c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); }); },
     signOut: function () { return load().then(function (c) { if (c) return c.auth.signOut(); }); }

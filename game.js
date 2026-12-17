@@ -396,7 +396,19 @@
       });
     };
     document.getElementById("unl-link").onclick = function () { hasUnlimited() ? playUnlimited() : openBuy(); };
-    document.getElementById("go").onclick = function () { startRound(dailySet(day), "daily", day); };
+    document.getElementById("go").onclick = function () {
+      var btn = this; btn.disabled = true;
+      // én dagens tur pr. enhed: serveren husker et hash af netværk og browser, så et inkognitovindue tæller med
+      var mine = localStorage.getItem("krollion-claimed-" + day) === "1";   // samme browser må starte igen efter genindlæsning
+      (mine ? Promise.resolve(true) : KrollionBoard.claim(day)).then(function (ok) {
+        btn.disabled = false;
+        if (ok) { localStorage.setItem("krollion-claimed-" + day, "1"); return startRound(dailySet(day), "daily", day); }
+        info("Dagens tur er allerede spillet", '<p>Dagens gris er allerede sendt af sted fra denne enhed. En ny tur kommer ved midnat.</p>' +
+          '<p>Med Unlimited kan du spille så mange ekstra ture, du vil.</p>' +
+          '<div class="row"><button class="btn pink" id="claim-unl">' + (hasUnlimited() ? "Spil Unlimited" : "Køb Unlimited") + '</button></div>');
+        document.getElementById("claim-unl").onclick = function () { modal.hidden = true; hasUnlimited() ? playUnlimited() : openBuy(); };
+      });
+    };
   }
 
   function startRound(questions, mode, day, pack) {
@@ -634,7 +646,9 @@
       (r.best ? '<p class="best-note">Din første gris vejede ' + weight(r.best) + ' kg. Den er tungere, så den tæller stadig på toplisten.</p>' : '') +
       (r.record ? '<p class="best-note up">Ny rekord. Din gamle gris vejede ' + weight(r.record) + ' kg, og den nye vægt tæller nu.</p>' : '') +
       '<h3 class="lb-h">Dagens tungeste grise</h3>' +
-      (sent ? '' : '<form class="lb-form" id="lb-form"><input class="answer" id="lb-name" maxlength="20" placeholder="Dit navn på listen" value="' + esc(KrollionBoard.name()) + '"><button class="btn" type="submit">Kom på listen</button></form>') +
+      (sent ? '' : (window.KrollionAuth && KrollionAuth.user()
+        ? '<form class="lb-form" id="lb-form"><input class="answer" id="lb-name" maxlength="20" placeholder="Dit navn på listen" value="' + esc(KrollionBoard.name()) + '"><button class="btn" type="submit">Kom på listen</button></form>'
+        : '<div class="lb-form"><button class="btn pink wide" id="lb-login">Log ind med Google for at komme på listen</button><p class="small muted">Du vælger selv dit navn på listen. Kun én gris pr. konto om dagen.</p></div>')) +
       '<ol class="board" id="board"><li class="muted">Henter listen</li></ol>' +
       (KrollionBoard.online ? '' : '<p class="small muted">Listen gemmes kun i denne browser, indtil databasen er koblet på.</p>') +
       '<div class="choice">' +
@@ -643,11 +657,29 @@
       '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
       '</div></section></div>';
     renderBoard(r); fillDist(r);
+    wireBoardForm(r);
+  }
+
+  function wireBoardForm(r) {
     var f = document.getElementById("lb-form");
     if (f) f.onsubmit = function (e) {
       e.preventDefault();
-      KrollionBoard.submit(r.day, document.getElementById("lb-name").value, r.total).then(function () { f.remove(); renderBoard(r); });
+      KrollionBoard.submit(r.day, document.getElementById("lb-name").value, r.total).then(function (res) {
+        if (res && res.error) { f.insertAdjacentHTML("beforeend", '<p class="small miss">Kunne ikke gemme. Prøv igen.</p>'); return; }
+        f.remove(); renderBoard(r);
+      });
     };
+    var li = document.getElementById("lb-login");
+    if (li) {
+      li.onclick = function () { KrollionAuth.signIn(); };
+      // login bliver først kendt et øjeblik efter siden er indlæst: skift knappen ud med navnefeltet
+      KrollionAuth.onChange(function (u) {
+        var box = document.getElementById("lb-login");
+        if (!u || !box) return;
+        box.parentNode.outerHTML = '<form class="lb-form" id="lb-form"><input class="answer" id="lb-name" maxlength="20" placeholder="Dit navn på listen" value="' + esc(KrollionBoard.name()) + '"><button class="btn" type="submit">Kom på listen</button></form>';
+        wireBoardForm(r);
+      });
+    }
     document.getElementById("onward").onclick = function () {
       var keep = r.best ? Object.assign({}, store("krollion-day-" + r.day), { stage: "done" }) : Object.assign(r, { stage: "done" });
       store("krollion-day-" + r.day, keep); showResult(r, true);

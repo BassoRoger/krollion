@@ -115,20 +115,20 @@ window.KrollionScene = (function () {
     var k = "_w_" + kind; if (img[k]) return img[k];
     var c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
     var g = c.getContext("2d");
-    g.filter = kind === "ground" ? "saturate(0.35) brightness(0.92)" : kind === "hills" ? "saturate(0.25) brightness(1.25)" : "saturate(0.7)";
+    g.filter = kind === "ground" ? "saturate(0.8) brightness(1)" : kind === "hills" ? "saturate(0.25) brightness(1.25)" : "saturate(0.7)";
     g.drawImage(img, 0, 0); g.filter = "none";
     g.globalCompositeOperation = "source-atop";
-    g.fillStyle = kind === "ground" ? "rgba(150, 190, 235, 0.32)" : kind === "hills" ? "rgba(235, 242, 255, 0.45)" : "rgba(200, 220, 245, 0.12)";
+    g.fillStyle = kind === "ground" ? "rgba(170, 205, 240, 0.12)" : kind === "hills" ? "rgba(235, 242, 255, 0.45)" : "rgba(200, 220, 245, 0.12)";
     g.fillRect(0, 0, c.width, c.height);
     if (kind === "ground") {   // rimfrost og iskrystaller i jorden
-      for (var i = 0; i < c.width * c.height / 180; i++) {
+      for (var i = 0; i < c.width * c.height / 700; i++) {
         var x = Math.floor(hash(i * 3 + 1) * c.width), y = Math.floor(hash(i * 5 + 2) * c.height);
         g.fillStyle = hash(i + 9) < 0.5 ? "rgba(255,255,255,0.8)" : "rgba(190,225,255,0.7)";
         g.fillRect(x, y, hash(i + 4) < 0.3 ? 2 : 1, 1);
       }
       for (i = 0; i < c.width / 40; i++) {   // isårer
         var ix = Math.floor(hash(i + 50) * c.width), iy = Math.floor(c.height * (0.35 + hash(i + 60) * 0.55));
-        g.fillStyle = "rgba(210, 235, 255, 0.55)";
+        g.fillStyle = "rgba(220, 240, 255, 0.35)";
         g.fillRect(ix, iy, 6 + Math.floor(hash(i + 70) * 18), 1);
       }
     }
@@ -538,8 +538,13 @@ window.KrollionScene = (function () {
 
   // Grisen går i 4 billeder. Benene rører jorden, og billedtakten følger farten.
   var SKINIMG = {};
+  // julegrisen: den almindelige gris med nissehue, tegnet af Gemini i alle 4 gangbilleder
+  var JUL = [];
+  [0, 1, 2, 3].forEach(function (i) { loadImg("assets/skins/jul_" + i + ".png", function (im) { JUL[i] = im; }); });
+  function julPig() { return extras.xmas && (!skin || skin.id === "patte") && JUL.length === 4 && JUL[0] && JUL[1] && JUL[2] && JUL[3]; }
   function pigFrame(t) {
     var f = walking ? Math.floor(t / (140 / Math.max(1, speed * 0.8))) % 4 : 0;
+    if (julPig()) return JUL[f];
     if (skin && skin.id !== "patte") {
       if (skin.id === "skater") f = 0;   // skateren glider på brættet
       var set = SKINIMG[skin.id];
@@ -584,7 +589,7 @@ window.KrollionScene = (function () {
       mctx.fillRect(Math.round(ex - gw * 0.95), Math.round(ey - gh * 0.45), Math.round(gw * 0.45), Math.max(2, Math.round(gh * 0.3)));
       mctx.fillStyle = "#7b8cff"; mctx.fillRect(Math.round(ex - gw * 0.4), Math.round(ey - gh * 0.35), Math.round(gw * 0.22), Math.max(2, Math.round(gh * 0.3)));
     }
-    if (extras.xmas) {
+    if (extras.xmas && !julPig()) {
       var cw2 = Math.round(w * 0.2), cx2 = Math.round(ox + w * 0.8), base = Math.round(oy + h * 0.15), steps = 8, sh = Math.max(2, Math.round(h * 0.03));
       mctx.fillStyle = "#c8202a";
       for (var r = 0; r < steps; r++) {
