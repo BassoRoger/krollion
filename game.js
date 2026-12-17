@@ -61,6 +61,7 @@
         if (go === "settings") return openSettings();
         if (go === "play") return showStart();
         if (go === "stats") return info("Mine tal", statsHtml());
+        if (go === "account") return openAccount();
         if (go === "howto") return info("Sådan spiller du", howtoHtml());
         if (go === "archive") return hasUnlimited() ? document.getElementById("archive-link") ? document.getElementById("archive-link").click() : info("Arkiv", archiveList()) : openBuy();
         if (go === "board") {
@@ -137,6 +138,50 @@
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
   }
+  // ---------- konto: Google-status og spillerens tal ----------
+  var CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function accountStats() {
+    var days = 0, sum = 0, best = 0;
+    for (var d = 1; d <= dayNumber(); d++) {
+      var r = store("krollion-day-" + d);
+      if (r) { days++; sum += weight(r.total); best = Math.max(best, weight(r.total)); }
+    }
+    var st = KrollionSkins.streak(), skin = KrollionSkins.current();
+    var cell = function (v, l) { return '<div><b>' + v + '</b><small>' + l + '</small></div>'; };
+    return '<div class="stats acct-stats">' +
+      cell(st.count + (st.count === 1 ? " dag" : " dage"), "Streak nu") +
+      cell(st.best + (st.best === 1 ? " dag" : " dage"), "Bedste streak") +
+      cell(best ? best + " kg" : "Ingen", "Tungeste gris") +
+      cell(days, "Dage spillet") +
+      cell(days ? Math.round(sum / days) + " kg" : "Ingen", "Gennemsnit") +
+      cell(esc(skin.name), "Dit skin") + '</div>' +
+      (hasUnlimited() ? '<p class="acct-line">' + CHECK + 'Unlimited er låst op</p>' : '');
+  }
+  function openAccount() {
+    var A = window.KrollionAuth, u = A && A.user && A.user();
+    var head;
+    if (u) {
+      var m = u.user_metadata || {}, name = m.full_name || m.name || u.email;
+      head = '<div class="acct-head">' + (m.avatar_url ? '<img class="acct-pic" src="' + esc(m.avatar_url) + '" alt="" referrerpolicy="no-referrer">' : '<div class="acct-pic"></div>') +
+        '<div><b>' + esc(name) + '</b><small>' + esc(u.email || "") + '</small></div></div>' +
+        '<p class="acct-status on">' + CHECK + 'Forbundet med Google</p>';
+    } else {
+      head = '<p class="acct-status off">Ikke forbundet. Forbind med Google for at gemme dine tal og dit køb på tværs af enheder.</p>' +
+        (A && A.ready ? '<button class="btn pink wide" id="acct-in">Forbind med Google</button>' : '');
+    }
+    modal.innerHTML = '<div class="card acct"><h2 style="margin-top:0">Min konto</h2>' + head + accountStats() +
+      '<div class="row">' + (u ? '<button class="btn ghost" id="acct-out">Log ud</button>' : '') + '<button class="btn ghost" id="close">Luk</button></div></div>';
+    modal.hidden = false;
+    document.getElementById("close").onclick = function () { modal.hidden = true; };
+    var bi = document.getElementById("acct-in"), bo = document.getElementById("acct-out");
+    if (bi) bi.onclick = function () { A.signIn(); };
+    if (bo) bo.onclick = function () { A.signOut().then(openAccount); };
+  }
+  if (window.KrollionAuth) KrollionAuth.onChange(function (u) {
+    var sub = document.getElementById("account-sub");
+    if (sub) sub.textContent = u ? "Forbundet med Google" : "Google og dine tal";
+  });
+
   function howtoHtml() {
     return '<ul class="rules"><li>7 spørgsmål om dagen, de samme for alle.</li><li>25 sekunder til hvert. Forkert gæt? Prøv igen.</li>' +
       '<li>Regnorm giver 2 kg, Pattegris 6, Sjælden 12, Guldgris 17.</li><li>Kun det allersjældneste svar er En ud af en krøllion og giver 20 kg.</li></ul>';

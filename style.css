@@ -638,3 +638,16 @@ body.low-power .crt { animation: none; }
 .best-note.up { background: rgba(244, 167, 160, .35); font-weight: 700; }
 #ui { transition: opacity .18s ease; }
 body.covered #ui { opacity: 0; visibility: hidden; }
+
+/* ---------- konto ---------- */
+.tile[data-go="settings"] { grid-column: auto; }
+.acct-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.acct-head b { display: block; font-size: 17px; }
+.acct-head small { color: var(--muted); font-size: 13px; }
+.acct-pic { width: 48px; height: 48px; border-radius: 50%; background: #f4a7a0; border: 2px solid #3a1f14; object-fit: cover; }
+.acct-status { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; }
+.acct-status.on { background: rgba(78, 154, 82, .18); color: #2f6b33; }
+.acct-status.off { background: rgba(58, 31, 20, .08); color: var(--ink); font-weight: 500; }
+.acct-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 700; color: #2f6b33; }
+.acct-stats { grid-template-columns: repeat(3, 1fr); margin-top: 6px; }
+@media (max-width: 480px) { .acct-stats { grid-template-columns: repeat(2, 1fr); } }
