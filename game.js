@@ -513,24 +513,74 @@
     KrollionScene.walkTo(total(), function () { reveal(pick, tt); }, [1.2, 1.6, 2.2, 3, 3.8][TIERS.indexOf(tt)]);
   }
 
+  // Vægtskalaen: nålen kører fra Regnorm mod niveauet og bremser før hver streg.
+  // Hvert niveau den passerer, giver en højere tone. Først når nålen står stille, lander klistermærket.
+  function gaugeHtml() {
+    return '<div class="gauge" id="gauge"><div class="gauge-track">' + TIERS.map(function (x, i) {
+      return '<div class="gseg' + (x.top ? ' top' : '') + '" data-i="' + i + '"><b>' + x.name + '</b><span>+' + kg(x.pts) + ' kg</span></div>';
+    }).join("") + '</div><div class="needle" id="needle"></div></div>';
+  }
+  function runGauge(target, top, done) {
+    var needle = document.getElementById("needle"), segs = document.querySelectorAll(".gseg"), n = TIERS.length;
+    var seg = 0, start = performance.now(), lastTick = 0, cancelled = false;
+    var durFor = function (i) { return top && i === n - 1 ? 1700 : 420 + i * 90; };   // langsommere jo højere
+    segs[0].classList.add("on"); SND.play("rise", 0);
+    function frame(now) {
+      if (cancelled) return;
+      var d = durFor(seg), f = Math.min(1, (now - start) / d);
+      var ease = seg < target ? 1 - Math.pow(1 - f, 2.2) : 1 - Math.pow(1 - f, 3);   // bremser mod stregen
+      var goal = seg < target ? 1 : 0.5;
+      needle.style.left = ((seg + ease * goal) / n * 100) + "%";
+      if (now - lastTick > 70 - seg * 8) { SND.play("tickle", seg); lastTick = now; }
+      if (f >= 1) {
+        if (seg < target) {
+          seg++; start = now; segs[seg].classList.add("on"); SND.play("rise", seg);
+          if (top && seg === n - 1) krollionMoment();
+        } else { done(); return; }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    return function () { cancelled = true; };
+  }
+  // Krøllion-øjeblikket: brag, rystende skærm og guldkrummer
+  function krollionMoment() {
+    SND.play("krollion");
+    KrollionScene.setGolden(true); setTimeout(function () { KrollionScene.setGolden(false); }, 3600);
+    setTimeout(function () {
+      document.body.classList.add("shake"); setTimeout(function () { document.body.classList.remove("shake"); }, 650);
+      var box = document.createElement("div"); box.className = "crumbs";
+      for (var i = 0; i < 60; i++) {
+        var c = document.createElement("i");
+        c.style.left = Math.random() * 100 + "%"; c.style.animationDelay = Math.random() * 0.6 + "s";
+        c.style.animationDuration = 1.4 + Math.random() * 1.2 + "s"; c.style.width = c.style.height = 4 + Math.round(Math.random() * 6) + "px";
+        box.appendChild(c);
+      }
+      document.body.appendChild(box); setTimeout(function () { box.remove(); }, 3400);
+    }, 1450);
+  }
+
   function reveal(pick, t) {
     var last = state.i + 1 >= ROUND_SIZE;
-    var stamp;
-    if (t) {
-      if (t.top) { KrollionScene.setGolden(true); setTimeout(function () { KrollionScene.setGolden(false); }, 2600); }
-      stamp = '<div class="stamp big' + (t.top ? ' top' : '') + '"><small>Kontrolleret</small><b>' + t.name + '</b><i>' + t.flavor + '</i></div>';
-    } else {
-      stamp = pick.tier === "Tiden løb ud" ? '<div class="stamp big wrong"><small>Kasseret</small><b>For sent</b><i>Tiden løb ud. Grisen står stille og kigger efter mad.</i></div>' : "";
-    }
-    // klistermærket rammer skærmen: lyden kommer når det lander
-    if (stamp) setTimeout(function () { SND.play("sticker"); }, 260);
-    setTimeout(function () { SND.play(t ? "tier" : "stamp", t ? TIERS.indexOf(t) : 0); }, 420);
-    ui.innerHTML = '<div class="title-screen reveal-screen"><div class="reveal-stamp">' + stamp + '</div>' +
+    var stamp = "", stop = null;
+    if (t) stamp = '<div class="stamp big' + (t.top ? ' top' : '') + '"><small>Kontrolleret</small><b>' + t.name + '</b><i>' + t.flavor + '</i></div>';
+    else if (pick.tier === "Tiden løb ud") stamp = '<div class="stamp big wrong"><small>Kasseret</small><b>For sent</b><i>Tiden løb ud. Grisen står stille og kigger efter mad.</i></div>';
+    ui.innerHTML = '<div class="title-screen reveal-screen"><div class="reveal-stamp" id="reveal-stamp">' + (t ? gaugeHtml() : stamp) + '</div>' +
       '<div class="title-bottom">' + (stamp ? "" : '<p class="miss-line">' + pick.tier + '. Grisen fik ingen mad.</p>') +
       '<button class="start-btn" id="next">' + (last ? "Se resultat" : "Videre") + '</button></div></div>';
+    var land = function () {
+      // klistermærket rammer skærmen: lyden kommer når det lander
+      var box = document.getElementById("reveal-stamp"); if (!box) return;
+      if (t) box.insertAdjacentHTML("beforeend", stamp);
+      setTimeout(function () { SND.play("sticker"); }, 260);
+      setTimeout(function () { SND.play(t ? "tier" : "stamp", t ? TIERS.indexOf(t) : 0); }, 420);
+    };
+    if (t) stop = runGauge(TIERS.indexOf(t), !!t.top, land);
+    else if (stamp) land();
     var next = document.getElementById("next");
     next.focus();
     next.onclick = function () {
+      if (stop) stop();
       state.i++;
       if (state.i < ROUND_SIZE) askQuestion(); else endRound();
     };
@@ -569,7 +619,7 @@
       '<div class="kicker">Slagtesedlen</div>' +
       '<div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<p class="facts"><span>+' + kg(r.total) + ' kg på turen</span><span>Tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af dagens grise</span></p>' +
-      curveSvg(r.total) + '<p class="small muted dist-note" id="dist-note">' + distNote(makeDist([])) + '</p>' +
+      curveSvg(r.total) +
       (r.best ? '<p class="best-note">Din første gris vejede ' + weight(r.best) + ' kg. Den er tungere, så den tæller stadig på toplisten.</p>' : '') +
       (r.record ? '<p class="best-note up">Ny rekord. Din gamle gris vejede ' + weight(r.record) + ' kg, og den nye vægt tæller nu.</p>' : '') +
       '<h3 class="lb-h">Dagens tungeste grise</h3>' +
@@ -710,7 +760,7 @@
       '<div class="kicker">Din gris vejer</div><div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<div class="facts"><span>' + correct + ' af ' + ROUND_SIZE + ' rigtige</span><span>+' + kg(r.total) + ' kg</span></div>' +
       curveSvg(r.total) +
-      '<p class="small muted" style="margin:0">Din gris er tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af grisene ' + (r.mode === "daily" ? "i dag" : "i pakke " + ((r.pack || 0) + 1)) + '. <span id="dist-note">' + distNote(makeDist([])) + '</span></p>' +
+      '<p class="small muted" style="margin:0">Din gris er tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af grisene ' + (r.mode === "daily" ? "i dag" : "i pakke " + ((r.pack || 0) + 1)) + '.</p>' +
       '<div class="ad mrec" aria-label="Annonce">Annonce 300 × 250</div>' +
       '<div class="results">' + r.picks.map(function (p) {
         var raw = RAW_BY_Q[p.q];

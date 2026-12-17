@@ -71,7 +71,12 @@ window.KrollionSound = (function () {
     oink: function () { tone(300, 0.12, "sawtooth", 0.1, 0, 520); tone(480, 0.14, "sawtooth", 0.08, 0.13, 260); },
     // vægten vises
     weigh: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.12, i * 0.12); }); },
-    click: function () { tone(900, 0.03, "square", 0.05); }
+    click: function () { tone(900, 0.03, "square", 0.05); },
+    // vægtskalen: nålen kører, og hvert niveau den passerer, giver en højere tone
+    rise: function (n) { var f = 330 * Math.pow(1.335, n); tone(f, 0.12, "square", 0.12); tone(f * 1.5, 0.1, "triangle", 0.06, 0.04); },
+    tickle: function (n) { tone(500 + n * 90, 0.025, "triangle", 0.04); },
+    // Krøllion-øjeblikket: lang stigende sus og et dybt brag
+    krollion: function () { noise(1.4, 0.12, 0, 300, 7000); tone(60, 1.4, "sawtooth", 0.08, 0, 220); tone(45, 0.5, "sine", 0.4, 1.45, 30); noise(0.3, 0.3, 1.45, 900, 120); }
   };
 
   return {

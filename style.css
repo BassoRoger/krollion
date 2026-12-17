@@ -655,3 +655,21 @@ body.covered #ui { opacity: 0; visibility: hidden; }
 
 /* Annoncepladserne er skjult, indtil Google AdSense har godkendt krøllion.dk. Slet denne regel for at vise dem. */
 .ad, .ad.rail { display: none !important; }
+
+/* ---------- vægtskala og Krøllion-øjeblik ---------- */
+.reveal-stamp { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.gauge { position: relative; width: min(680px, 92vw); padding: 10px 0 6px; }
+.gauge-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: rgba(35, 26, 20, .82); border: 3px solid #231a14; border-radius: 8px; padding: 4px; }
+.gseg { padding: 8px 4px; border-radius: 4px; text-align: center; background: rgba(255, 255, 255, .08); color: #b9a99a; transition: background .15s, color .15s, transform .15s; }
+.gseg b { display: block; font-size: 13px; line-height: 1.15; }
+.gseg span { font-size: 11px; opacity: .8; }
+.gseg.on { background: #eba7a2; color: #231a14; transform: translateY(-2px); }
+.gseg.top.on { background: linear-gradient(180deg, #ffe27a, #e0a925); color: #231a14; }
+.needle { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #231a14; border-radius: 2px; }
+@media (max-width: 520px) { .gseg b { font-size: 10px; } .gseg span { display: none; } }
+body.shake #app, body.shake canvas, body.shake #ui { animation: shake .65s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); } 30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
+.crumbs { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.crumbs i { position: absolute; top: -12px; background: #f2c94c; box-shadow: 0 0 0 1px #a8741a; animation: crumb linear forwards; }
+@keyframes crumb { to { transform: translateY(110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { body.shake #ui, body.shake canvas { animation: none; } .crumbs { display: none; } }
