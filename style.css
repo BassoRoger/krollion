@@ -634,3 +634,7 @@ body.low-power .crt { animation: none; }
 .stamp.big { text-align: center; }
 .stamp.big.top b { font-size: clamp(30px, 4.6vw, 54px); }
 .miss-line { margin: 0; padding: 10px 14px; font: 700 15px "Avenir Next", system-ui, sans-serif; letter-spacing: .08em; color: #fff7e6; background: rgba(166, 50, 36, .9); border-radius: 6px; }
+.best-note { margin: 10px 0 0; padding: 8px 12px; font-size: 14px; border-radius: 6px; background: rgba(58, 31, 20, .08); }
+.best-note.up { background: rgba(244, 167, 160, .35); font-weight: 700; }
+#ui { transition: opacity .18s ease; }
+body.covered #ui { opacity: 0; visibility: hidden; }

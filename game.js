@@ -47,6 +47,10 @@
   // ---------- menu i venstre side og Mine tal i højre side ----------
   (function () {
     var drawer = document.getElementById("drawer"), shade = document.getElementById("drawer-shade"), btn = document.getElementById("menu-btn");
+    // mens menuen eller et vindue er åbent, skjules slagtesedlen bagved og kommer tilbage ved luk
+    var syncCover = function () { document.body.classList.toggle("covered", !drawer.hidden || !modal.hidden); };
+    new MutationObserver(syncCover).observe(drawer, { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(syncCover).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
     function open(on) { drawer.hidden = !on; shade.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); requestAnimationFrame(function () { drawer.classList.toggle("open", on); }); }
     btn.onclick = function () { open(drawer.hidden); };
     shade.onclick = document.getElementById("drawer-close").onclick = function () { open(false); };
@@ -478,7 +482,12 @@
 
   function endRound() {
     var r = { mode: state.mode, day: state.day, total: total(), picks: state.picks, stage: state.mode === "daily" ? "choice" : "done" };
-    if (state.mode === "daily") store("krollion-day-" + state.day, r);
+    if (state.mode === "daily") {
+      // en ny tur samme dag tæller kun, hvis grisen bliver tungere end den gamle
+      var prev = store("krollion-day-" + state.day);
+      if (prev && prev.total >= r.total) { r.best = prev.total; r.bestPicks = prev.picks; store("krollion-day-" + state.day, Object.assign({}, prev, { stage: "choice", lastTry: r.total })); }
+      else { if (prev) { r.record = prev.total; localStorage.removeItem("krollion-sent-" + state.day); } store("krollion-day-" + state.day, r); }
+    }
     ui.innerHTML = '<div class="card walking">Slagterbilen kommer efter grisen</div>';
     KrollionScene.endRun(function () { SND.play("weigh"); if (r.mode === "daily") showVerdict(r); else showResult(r); });
   }
@@ -496,6 +505,8 @@
       '<div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<p class="facts"><span>+' + kg(r.total) + ' kg på turen</span><span>Tungere end ' + percentile(r.total) + ' % af dagens grise</span></p>' +
       curveSvg(r.total) +
+      (r.best ? '<p class="best-note">Din første gris vejede ' + weight(r.best) + ' kg. Den er tungere, så den tæller stadig på toplisten.</p>' : '') +
+      (r.record ? '<p class="best-note up">Ny rekord. Din gamle gris vejede ' + weight(r.record) + ' kg, og den nye vægt tæller nu.</p>' : '') +
       '<h3 class="lb-h">Dagens tungeste grise</h3>' +
       (sent ? '' : '<form class="lb-form" id="lb-form"><input class="answer" id="lb-name" maxlength="20" placeholder="Dit navn på listen" value="' + esc(KrollionBoard.name()) + '"><button class="btn" type="submit">Kom på listen</button></form>') +
       '<ol class="board" id="board"><li class="muted">Henter listen</li></ol>' +
@@ -503,7 +514,7 @@
       '<div class="choice">' +
       '<button class="btn pink wide" id="rerun">Prøv dagens tur igen · ' + RERUN_PRICE + '</button>' +
       '<button class="btn wide" id="onward">Videre til svarene</button>' +
-      '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til, og den nye vægt tæller. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
+      '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
       '</div></section></div>';
     renderBoard(r);
     var f = document.getElementById("lb-form");
@@ -512,14 +523,16 @@
       KrollionBoard.submit(r.day, document.getElementById("lb-name").value, r.total).then(function () { f.remove(); renderBoard(r); });
     };
     document.getElementById("onward").onclick = function () {
-      r.stage = "done"; store("krollion-day-" + r.day, r); showResult(r, true);
+      var keep = r.best ? Object.assign({}, store("krollion-day-" + r.day), { stage: "done" }) : Object.assign(r, { stage: "done" });
+      store("krollion-day-" + r.day, keep); showResult(r, true);
     };
     document.getElementById("rerun").onclick = function () { openRerun(r); };
   }
 
   function renderBoard(r) {
     KrollionBoard.list(r.day).then(function (rows) {
-      var me = KrollionBoard.name(), el = document.getElementById("board");
+      // åbent vindue først: slagtesedlen bagved har også en liste med samme id
+      var me = KrollionBoard.name(), el = (!modal.hidden && modal.querySelector("#board")) || document.getElementById("board");
       if (!el) return;
       if (!rows.length) { el.innerHTML = '<li class="muted">Ingen grise på listen endnu. Bliv den første.</li>'; return; }
       el.innerHTML = rows.map(function (row, i) {
@@ -530,13 +543,13 @@
 
   function openRerun(r) {
     modal.innerHTML = '<div class="card"><h2 style="margin-top:0">Prøv dagens tur igen</h2>' +
-      '<p>For ' + RERUN_PRICE + ' får du dagens ' + ROUND_SIZE + ' spørgsmål en gang til. Den nye vægt erstatter den gamle på toplisten.</p>' +
+      '<p>For ' + RERUN_PRICE + ' får du dagens ' + ROUND_SIZE + ' spørgsmål en gang til. Den nye vægt erstatter kun den gamle, hvis grisen bliver tungere.</p>' +
       '<div class="row"><button class="btn pink" id="test-rerun">Betal ' + RERUN_PRICE + '</button><button class="btn ghost" id="close">Luk</button></div></div>';
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
     document.getElementById("test-rerun").onclick = function () {
       if (RERUN_LINK) { window.location.href = RERUN_LINK; return; }
-      modal.hidden = true; localStorage.removeItem("krollion-sent-" + r.day);
+      modal.hidden = true;
       startRound(dailySet(r.day), "daily", r.day);
     };
   }
@@ -656,7 +669,7 @@
     if (!paid || !q.get("cs")) return showStart();
     history.replaceState(null, "", location.pathname);
     if (paid === "unlimited") { store("krollion-unlimited", true); return startRound(randomSet(), "unlimited"); }
-    if (paid === "rerun") { var d = dayNumber(); localStorage.removeItem("krollion-sent-" + d); return startRound(dailySet(d), "daily", d); }
+    if (paid === "rerun") { var d = dayNumber(); return startRound(dailySet(d), "daily", d); }
     showStart();
   })();
 })();

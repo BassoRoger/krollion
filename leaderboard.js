@@ -11,9 +11,10 @@ window.KrollionBoard = (function () {
 
   function list(day) {
     if (!online) return Promise.resolve(local(day).sort(function (a, b) { return b.points - a.points; }).slice(0, 10));
-    return fetch(SUPABASE_URL + "/rest/v1/scores?day=eq." + day + "&select=name,points&order=points.desc,created_at.asc&limit=10",
+    return fetch(SUPABASE_URL + "/rest/v1/scores?day=eq." + day + "&select=name,points&order=points.desc,created_at.asc&limit=50",
       { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } })
-      .then(function (r) { return r.ok ? r.json() : []; });
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) { var seen = {}; return rows.filter(function (x) { if (seen[x.name]) return false; seen[x.name] = 1; return true; }).slice(0, 10); });
   }
 
   function submit(day, name, points) {
