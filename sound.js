@@ -61,6 +61,8 @@ window.KrollionSound = (function () {
     },
     // grisen fik ikke noget: stempel
     stamp: function () { noise(0.09, 0.3, 0, 400, 150); tone(90, 0.12, "sine", 0.25); },
+    // klistermærket slås på skærmen: et tørt klask og en dyb bump
+    sticker: function () { noise(0.05, 0.45, 0, 2600, 900); noise(0.12, 0.25, 0.01, 500, 160); tone(75, 0.18, "sine", 0.3, 0, 45); },
     // tiden er ved at løbe ud
     tick: function () { tone(1000, 0.04, "square", 0.08); },
     // lastbilen

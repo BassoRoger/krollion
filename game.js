@@ -455,21 +455,18 @@
 
   function reveal(pick, t) {
     var last = state.i + 1 >= ROUND_SIZE;
-    var html;
-    SND.play(t ? "tier" : "stamp", t ? TIERS.indexOf(t) : 0);
+    var stamp;
     if (t) {
       if (t.top) { KrollionScene.setGolden(true); setTimeout(function () { KrollionScene.setGolden(false); }, 2600); }
-      html = '<div class="stamp' + (t.top ? ' top' : '') + '"><small>Kontrolleret</small><b>' + t.name + '</b><small>' + t.sub + '</small></div>' +
-        '<p class="said">”' + esc(pick.name) + '”</p>' +
-        '<p class="gain">+' + kg(t.pts) + ' kg. Grisen vejer nu ' + weight(total()) + ' kg</p>' +
-        '<p class="small muted" style="margin:4px 0 0">' + fmtPct(pick.pct) + ' svarede det samme</p>' +
-        '<p class="flavor">' + t.flavor + '</p>';
+      stamp = '<div class="stamp big' + (t.top ? ' top' : '') + '"><small>Kontrolleret</small><b>' + t.name + '</b><i>' + t.flavor + '</i></div>';
     } else {
-      html = '<div class="stamp wrong"><small>Kasseret</small><b>' + (pick.tier === "Tiden løb ud" ? "For sent" : pick.tier) + '</b><small>0 kg</small></div>' +
-        '<p class="flavor">Grisen står stille og kigger efter mad. Et sjældent svar kunne have været ' + esc(pick.rarest) + '.</p>';
+      stamp = '<div class="stamp big wrong"><small>Kasseret</small><b>' + (pick.tier === "Tiden løb ud" ? "For sent" : pick.tier) + '</b><i>Grisen står stille og kigger efter mad.</i></div>';
     }
-    ui.innerHTML = '<section class="card center">' + html +
-      '<button class="btn wide" id="next">' + (last ? "Se resultat" : "Videre ▶") + '</button></section>';
+    // klistermærket rammer skærmen: lyden kommer når det lander
+    setTimeout(function () { SND.play("sticker"); }, 260);
+    setTimeout(function () { SND.play(t ? "tier" : "stamp", t ? TIERS.indexOf(t) : 0); }, 420);
+    ui.innerHTML = '<div class="title-screen reveal-screen"><div class="reveal-stamp">' + stamp + '</div>' +
+      '<div class="title-bottom"><button class="start-btn" id="next">' + (last ? "Se resultat" : "Videre") + '</button></div></div>';
     var next = document.getElementById("next");
     next.focus();
     next.onclick = function () {

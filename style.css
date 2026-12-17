@@ -609,3 +609,25 @@ body.low-power .crt { animation: none; }
 /* lukket menu må ikke ligge oven på vinduer */
 .drawer[hidden], .drawer-shade[hidden] { display: none !important; }
 .modal { z-index: 70; }
+
+/* ---------- afsløring: stort klistermærke, Videre i bunden ---------- */
+.reveal-screen { justify-content: space-between; }
+.reveal-stamp { flex: 1; display: grid; place-items: center; width: 100%; padding-top: 70px; }
+.stamp.big {
+  width: min(620px, 90vw); padding: 26px 46px 30px; border-width: 7px;
+  background: rgba(250, 246, 238, .9); box-shadow: 0 10px 0 rgba(58, 31, 20, .18), 0 18px 30px rgba(0, 0, 0, .25);
+  animation: sticker .55s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.stamp.big small { font-size: clamp(13px, 1.6vw, 18px); letter-spacing: .3em; }
+.stamp.big b { font-size: clamp(38px, 6.4vw, 76px); line-height: 1.05; margin: 6px 0 10px; }
+.stamp.big i { display: block; font-style: normal; font-size: clamp(13px, 1.7vw, 19px); letter-spacing: .08em; line-height: 1.35; }
+.stamp.big.top { background: var(--gold); }
+.stamp.big.wrong { background: rgba(250, 236, 232, .92); }
+@keyframes sticker {
+  0%   { transform: scale(2.6) rotate(14deg); opacity: 0; filter: blur(3px); }
+  45%  { transform: scale(.92) rotate(-8deg); opacity: 1; filter: blur(0); }
+  65%  { transform: scale(1.05) rotate(-5deg); }
+  80%  { transform: scale(.98) rotate(-6.5deg); }
+  100% { transform: scale(1) rotate(-6deg); }
+}
+@media (prefers-reduced-motion: reduce) { .stamp.big { animation: none; transform: rotate(-6deg); } }
