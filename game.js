@@ -25,6 +25,16 @@
 
   var CURVE = { mean: 240, sd: 115, max: ROUND_SIZE * 100 };   // startgæt, før der er rigtige vægte
 
+  // Når dagenes spørgsmål skifter, slettes gamle resultater for dagene én gang, så alle kan spille dag 1 igen.
+  // Unlimited, skins, streak og navn bliver liggende. Hæv tallet næste gang spørgsmålene for dagene skifter.
+  (function () {
+    var QVER = "2";
+    try {
+      if (localStorage.getItem("krollion-qver") === QVER) return;
+      Object.keys(localStorage).forEach(function (k) { if (/^krollion-(day|sent|board|dist)-/.test(k)) localStorage.removeItem(k); });
+      localStorage.setItem("krollion-qver", QVER);
+    } catch (e) {}
+  })();
   var POOL = window.KROLLION_QUESTIONS.map(parseQuestion);
   var PACKS = (window.KROLLION_PACKS || []).map(function (p) { return p.map(parseQuestion); });
   var RAW_BY_Q = {};

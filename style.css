@@ -673,3 +673,15 @@ body.shake #app, body.shake canvas, body.shake #ui { animation: shake .65s cubic
 .crumbs i { position: absolute; top: -12px; background: #f2c94c; box-shadow: 0 0 0 1px #a8741a; animation: crumb linear forwards; }
 @keyframes crumb { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { body.shake #ui, body.shake canvas { animation: none; } .crumbs { display: none; } }
+
+/* ---------- små certifikater i svarlisten: samme ovale stempel som det store klistermærke ---------- */
+.results .tl {
+  display: inline-block; padding: 3px 12px 4px; border: 2px solid var(--stamp, #2b4a8a); border-radius: 50%;
+  background: rgba(255, 255, 255, .55); color: var(--stamp, #2b4a8a);
+  font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.1;
+  transform: rotate(-4deg); box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+.results li:nth-child(even) .tl { transform: rotate(3deg); }
+.results .tl.t1, .results .tl.t2, .results .tl.t3, .results .tl.t4 { background: rgba(255, 255, 255, .55); color: #2b4a8a; border-color: #2b4a8a; }
+.results .tl.t5 { background: var(--gold, #f2c94c); color: var(--ink, #231a14); border-color: var(--ink, #231a14); }
+body.colorblind .results .tl.t3, body.colorblind .results .tl.t4, body.colorblind .results .tl.t5 { background: rgba(255, 255, 255, .55); color: #000; border-color: #000; }
