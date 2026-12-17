@@ -79,6 +79,53 @@ window.KrollionScene = (function () {
   // ---------- baggrund ----------
 
   var cloudImg = null, sunImg = null;
+  // ---------- juletema: sne på alle overflader og julekæder på stald, buske og træer ----------
+  // Sneen laves én gang pr. billede: hver pixel med luft over sig får et lag sne.
+  function snowy(img) {
+    if (!img || !img.width) return img;
+    if (img._snow) return img._snow;
+    var w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+    var g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, w, h), p = d.data, th = Math.max(2, Math.min(9, Math.round(h * 0.035))), edges = [];
+    var A = function (x, y) { return p[(y * w + x) * 4 + 3]; };
+    for (var x = 0; x < w; x++) {
+      for (var y = 0; y < h; y++) {
+        if (A(x, y) < 128 || (y > 0 && A(x, y - 1) >= 128)) continue;
+        var t2 = th + ((x * 7 + y * 3) % 3) - 1;
+        for (var k = 0; k < t2 && y + k < h; k++) {
+          var i = ((y + k) * w + x) * 4; if (p[i + 3] < 128) break;
+          var bottom = k === t2 - 1;
+          p[i] = bottom ? 214 : 246; p[i + 1] = bottom ? 226 : 249; p[i + 2] = bottom ? 240 : 255;
+        }
+        edges.push([x, y + t2]);
+      }
+    }
+    g.putImageData(d, 0, 0);
+    // pærer til julekæden: et punkt ca. hver 5. % af bredden langs den øverste kant
+    var step = Math.max(8, Math.round(w / 18)), bulbs = [], used = {};
+    edges.forEach(function (e) { var col = Math.floor(e[0] / step); if (!used[col] && e[1] < h * 0.75) { used[col] = 1; bulbs.push(e); } });
+    c._bulbs = bulbs;
+    img._snow = c;
+    return c;
+  }
+  var NO_SNOW = { pig0: 1, pig1: 1, pig2: 1, pig3: 1, truck: 1 };
+  function pic(name) { var im = IMG[name]; return extras.xmas && !NO_SNOW[name] ? snowy(im) : im; }
+  var LIGHT_COLORS = ["#ff3b3b", "#ffd23b", "#3bff6a", "#3bb6ff", "#ff6bd8"];
+  function lights(img, x, y, sx, sy) {
+    if (!extras.xmas || !img || !img._bulbs) return;
+    var t = performance.now(), r = Math.max(2, Math.round(3 * sx * 2));
+    img._bulbs.forEach(function (b, i) {
+      var on = lowPower || Math.floor(t / 450 + i * 1.7) % 3 !== 0;
+      var px = Math.round(x + b[0] * sx), py = Math.round(y + b[1] * sy + r);
+      mctx.fillStyle = "#2a3a22"; mctx.fillRect(px - 1, py - r - 2, 2, 3);
+      mctx.globalAlpha = on ? 1 : 0.35; mctx.fillStyle = LIGHT_COLORS[i % LIGHT_COLORS.length];
+      mctx.fillRect(px - r, py - r, r * 2, r * 2);
+      if (on && !lowPower) { mctx.globalAlpha = 0.25; mctx.fillRect(px - r * 2, py - r * 2, r * 4, r * 4); }
+      mctx.globalAlpha = 1;
+    });
+  }
+  var LIGHTS = { barn: 1, bush: 1, appletree: 1, beech: 1, fence: 1, slaughterhouse: 1 };
+
   function loadImg(src, cb) { var i = new Image(); i.onload = function () { cb(i); }; i.src = src; }
 
   // Himmel, sol og skyer i fuld opløsning. Skyerne driver hele tiden.
@@ -94,6 +141,7 @@ window.KrollionScene = (function () {
         if (k % 2) { mctx.save(); mctx.translate(x + sw, 0); mctx.scale(-1, 1); mctx.drawImage(sky, 0, 0, sw, sh); mctx.restore(); }
         else mctx.drawImage(sky, x, 0, sw, sh);
       }
+      if (extras.xmas) { mctx.fillStyle = "rgba(225, 235, 250, 0.28)"; mctx.fillRect(0, 0, cw, sh); }
       if (biomeIndex(camX + W / 2) === 7) { mctx.globalAlpha = 0.35; mctx.fillStyle = "#ff9a5a"; mctx.fillRect(0, 0, cw, sh); mctx.globalAlpha = 1; }
     }
     if (sunImg && !extras.night) {
@@ -323,7 +371,7 @@ window.KrollionScene = (function () {
   // ---------- sprites i fuld opløsning ----------
 
   function spr(name, wx, scale, dy) {
-    var img = IMG[name];
+    var img = pic(name);
     if (!img) return;
     var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
     var x = Math.round((wx - camX) * SCALE - w / 2);
@@ -333,6 +381,7 @@ window.KrollionScene = (function () {
     mctx.beginPath(); mctx.ellipse(x + w / 2, base - 2, w * 0.42, Math.max(4, h * 0.035), 0, 0, Math.PI * 2); mctx.fill();
     mctx.globalAlpha = 1;
     mctx.drawImage(img, x, base - h, w, h);
+    if (LIGHTS[name]) lights(img, x, base - h, w / img.width, h / img.height);
   }
 
   var GROUND = ["g_yard", "g_mud", "g_grass", "g_wheat", "g_forest", "g_field", "g_field", "g_concrete"];
@@ -348,12 +397,12 @@ window.KrollionScene = (function () {
       if (i === 0) x0 = Math.min(x0, Math.round(-cx * SCALE) - 10);
       if (i === BIOMES.length - 1) x1 = Math.max(x1, canvas.width + 10);
       spans.push([x0, x1]);
-      var img = IMG[GROUND[i]];
+      var img = pic(GROUND[i]);
       if (img && x1 >= 0 && x0 <= canvas.width) drawGroundTiles(img, x0, Math.min(x1, canvas.width + 2), top, h, x0);
     }
     // overgange tegnes bagefter oven på næste område: forrige jord tones ud i smalle striber
     for (i = 0; i < BIOMES.length - 1; i++) {
-      var im = IMG[GROUND[i]]; if (!im) continue;
+      var im = pic(GROUND[i]); if (!im) continue;
       var edge = spans[i][1]; if (edge + FADE < 0 || edge > canvas.width) continue;
       for (var sx = 0; sx < FADE; sx += 4) {
         var gx = edge + sx; if (gx > canvas.width || gx + 4 < 0) continue;
@@ -366,7 +415,7 @@ window.KrollionScene = (function () {
 
   // græstotter langs jordkanten skjuler foden af hegn, træer og planter
   function tuftsHi(cx) {
-    var img = IMG.tufts; if (!img) return;
+    var img = pic("tufts"); if (!img) return;
     var y = Math.round(groundY() * SCALE) - img.height + 10, tw = img.width;
     for (var i = 1; i <= 6; i++) {
       if (i === 5) continue;   // ikke i den pløjede kartoffelmark
@@ -395,7 +444,7 @@ window.KrollionScene = (function () {
 
   // Bakker i baggrunden, flyttes langsomt (parallakse)
   function hillsHi(cx) {
-    var img = IMG.hills; if (!img) return;
+    var img = pic("hills"); if (!img) return;
     var base = Math.round(groundY() * SCALE) + 2;
     var h = Math.round(canvas.height * 0.22), sc = h / img.height, tw = Math.round(img.width * sc);
     var off = Math.round(cx * SCALE * 0.35) % (tw * 2);
@@ -432,7 +481,7 @@ window.KrollionScene = (function () {
   var SLAUGHTER_X = START_X + 7 * BIOME_W + 160;
 
   function signHi(i) {
-    var img = IMG.signWide; if (!img) return;
+    var img = pic("signWide"); if (!img) return;
     var label = BIOMES[i].name;
     var w = 124, h = Math.round(img.height * w / img.width);
     var cx = Math.round((START_X + i * BIOME_W + (i === 0 ? 125 : 52) - camX) * SCALE);
