@@ -580,9 +580,19 @@
       var me = KrollionBoard.name(), el = (!modal.hidden && modal.querySelector("#board")) || document.getElementById("board");
       if (!el) return;
       if (!rows.length) { el.innerHTML = '<li class="muted">Ingen grise på listen endnu. Bliv den første.</li>'; return; }
-      el.innerHTML = rows.map(function (row, i) {
-        return '<li' + (row.name === me && row.points === r.total ? ' class="me"' : '') + '><span class="pl">' + (i + 1) + '</span><span class="nm">' + esc(row.name) + '</span><span class="kg">' + weight(row.points) + ' kg</span></li>';
-      }).join("");
+      // top 5, og din egen placering under dem, hvis du er længere nede
+      var line = function (row, pl, mine) {
+        return '<li' + (mine ? ' class="me"' : '') + '><span class="pl">' + pl + '</span><span class="nm">' + esc(row.name) + '</span><span class="kg">' + weight(row.points) + ' kg</span></li>';
+      };
+      var myIdx = -1;
+      rows.forEach(function (row, i) { if (myIdx < 0 && me && row.name === me) myIdx = i; });
+      var html = rows.slice(0, 5).map(function (row, i) { return line(row, i + 1, i === myIdx); }).join("");
+      if (myIdx >= 5) html += '<li class="gap">...</li>' + line(rows[myIdx], myIdx + 1, true);
+      else if (myIdx < 0 && r.total > 0) {
+        var pos = rows.filter(function (row) { return row.points > r.total; }).length + 1;
+        if (pos > 5) html += '<li class="gap">...</li>' + line({ name: "Din gris", points: r.total }, pos, true);
+      }
+      el.innerHTML = html;
     });
   }
 
