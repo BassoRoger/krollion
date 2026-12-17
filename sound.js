@@ -26,6 +26,31 @@ window.KrollionSound = (function () {
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
   }
 
+  // Et grisegrynt: ru stemmebånd (savtak med hurtig ruhed) gennem næsens formanter, plus en snøften af luft
+  function grunt(delay, pitch, dur) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0);
+    var o = c.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(pitch * 0.8, t);
+    o.frequency.linearRampToValueAtTime(pitch * 1.15, t + dur * 0.35);
+    o.frequency.exponentialRampToValueAtTime(pitch * 0.7, t + dur);
+    var rough = c.createOscillator(), rg = c.createGain(); rough.type = "square"; rough.frequency.value = 38; rg.gain.value = 0.45;
+    var amp = c.createGain(); amp.gain.value = 0.55; rough.connect(rg); rg.connect(amp.gain);
+    var out = c.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+    out.gain.setValueAtTime(0.5, t + dur * 0.6);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(amp);
+    [[420, 4, 1], [1150, 6, 0.6], [2600, 8, 0.25]].forEach(function (fm) {
+      var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = fm[0]; f.Q.value = fm[1];
+      var g = c.createGain(); g.gain.value = fm[2] * 3; amp.connect(f); f.connect(g); g.connect(out);
+    });
+    out.connect(master);
+    o.start(t); rough.start(t); o.stop(t + dur + 0.05); rough.stop(t + dur + 0.05);
+    noise(dur * 0.8, 0.06, delay, 900, 500);
+  }
+
   function noise(dur, vol, delay, from, to) {
     var c = ctx(); if (!c || muted) return;
     var t = c.currentTime + (delay || 0);
@@ -68,7 +93,7 @@ window.KrollionSound = (function () {
     // lastbilen
     engine: function (dur) { tone(55, dur, "sawtooth", 0.06, 0, 70); noise(dur, 0.05, 0, 200, 260); },
     clunk: function () { noise(0.1, 0.3, 0, 300, 120); tone(70, 0.15, "sine", 0.2); },
-    oink: function () { tone(300, 0.12, "sawtooth", 0.1, 0, 520); tone(480, 0.14, "sawtooth", 0.08, 0.13, 260); },
+    oink: function () { grunt(0, 125, 0.2); grunt(0.24, 105, 0.3); },
     // vægten vises
     weigh: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.12, i * 0.12); }); },
     click: function () { tone(900, 0.03, "square", 0.05); },

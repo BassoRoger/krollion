@@ -602,11 +602,21 @@ window.KrollionScene = (function () {
       mctx.fillRect(tipx, tipy, sh * 3, sh * 3);
     }
     if (bubble && t < bubble.until) {
-      mctx.font = "bold " + Math.max(16, Math.round(h * 0.16)) + "px system-ui, sans-serif";
-      var tw = mctx.measureText(bubble.text).width, px = Math.max(8, Math.min(canvas.width - tw - 28, Math.round(hx - tw / 2 - 10))), py = Math.round(oy - h * 0.22);
+      // taleboble med hale ned mod grisens tryne
+      var fs = Math.max(18, Math.round(h * 0.17));
+      mctx.font = "bold " + fs + "px system-ui, sans-serif"; mctx.textAlign = "left"; mctx.textBaseline = "middle";
+      var tw = mctx.measureText(bubble.text).width, bw = Math.round(tw + fs * 1.2), bh = Math.round(fs * 1.7);
+      var px = Math.max(8, Math.min(canvas.width - bw - 8, Math.round(hx - bw / 2))), py = Math.max(8, Math.round(oy - bh - h * 0.12));
+      var tailX = Math.max(px + 14, Math.min(px + bw - 14, Math.round(hx)));
       mctx.fillStyle = "#fff"; mctx.strokeStyle = "#231a14"; mctx.lineWidth = 3;
-      mctx.fillRect(px, py - 26, tw + 20, 34); mctx.strokeRect(px, py - 26, tw + 20, 34);
-      mctx.fillStyle = "#231a14"; mctx.fillText(bubble.text, px + 10, py);
+      mctx.beginPath();
+      mctx.moveTo(px + 8, py); mctx.lineTo(px + bw - 8, py); mctx.quadraticCurveTo(px + bw, py, px + bw, py + 8);
+      mctx.lineTo(px + bw, py + bh - 8); mctx.quadraticCurveTo(px + bw, py + bh, px + bw - 8, py + bh);
+      mctx.lineTo(tailX + 9, py + bh); mctx.lineTo(tailX + 2, py + bh + 14); mctx.lineTo(tailX - 9, py + bh);
+      mctx.lineTo(px + 8, py + bh); mctx.quadraticCurveTo(px, py + bh, px, py + bh - 8);
+      mctx.lineTo(px, py + 8); mctx.quadraticCurveTo(px, py, px + 8, py);
+      mctx.closePath(); mctx.fill(); mctx.stroke();
+      mctx.fillStyle = "#231a14"; mctx.fillText(bubble.text, px + Math.round((bw - tw) / 2), py + Math.round(bh / 2) + 1);
     }
   }
 
