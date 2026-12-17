@@ -70,7 +70,10 @@
     KrollionSkins.visit();
     KrollionScene.setSkin(KrollionSkins.current());
     document.getElementById("skins-btn").onclick = openSkins;
-    document.getElementById("stats-btn").onclick = function () { info("Mine tal", statsHtml()); };
+    document.getElementById("stats-btn").onclick = function () {
+      info("Dagens tungeste grise", '<ol class="board" id="board"><li class="muted">Henter listen ...</li></ol>');
+      renderBoard({ day: dayNumber(), total: -1 });
+    };
     document.getElementById("settings-btn").onclick = openSettings;
     KrollionSettings.apply();
   })();
@@ -493,9 +496,9 @@
       '<ol class="board" id="board"><li class="muted">Henter listen</li></ol>' +
       (KrollionBoard.online ? '' : '<p class="small muted">Listen gemmes kun i denne browser, indtil databasen er koblet på.</p>') +
       '<div class="choice">' +
-      '<button class="btn pink wide" id="rerun">Send en ny gris af sted · ' + RERUN_PRICE + '</button>' +
+      '<button class="btn pink wide" id="rerun">Prøv dagens tur igen · ' + RERUN_PRICE + '</button>' +
       '<button class="btn wide" id="onward">Videre til svarene</button>' +
-      '<p class="small muted">Går du videre, kan du ikke længere købe en ny tur i dag. Du kan stadig købe Unlimited.</p>' +
+      '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til, og den nye vægt tæller. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
       '</div></section></div>';
     renderBoard(r);
     var f = document.getElementById("lb-form");
@@ -521,14 +524,13 @@
   }
 
   function openRerun(r) {
-    if (RERUN_LINK) { window.location.href = RERUN_LINK; return; }
-    modal.innerHTML = '<div class="card"><h2 style="margin-top:0">En ny gris for ' + RERUN_PRICE + '</h2>' +
-      '<p>Du kører dagens ' + ROUND_SIZE + ' spørgsmål igen. Den nye vægt erstatter den gamle.</p>' +
-      '<p class="small muted">Betalingen kobles på med Stripe. Indtil da er dette en testversion.</p>' +
-      '<div class="row"><button class="btn pink" id="test-rerun">Betal ' + RERUN_PRICE + ' (test)</button><button class="btn ghost" id="close">Luk</button></div></div>';
+    modal.innerHTML = '<div class="card"><h2 style="margin-top:0">Prøv dagens tur igen</h2>' +
+      '<p>For ' + RERUN_PRICE + ' får du dagens ' + ROUND_SIZE + ' spørgsmål en gang til. Den nye vægt erstatter den gamle på toplisten.</p>' +
+      '<div class="row"><button class="btn pink" id="test-rerun">Betal ' + RERUN_PRICE + '</button><button class="btn ghost" id="close">Luk</button></div></div>';
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
     document.getElementById("test-rerun").onclick = function () {
+      if (RERUN_LINK) { window.location.href = RERUN_LINK; return; }
       modal.hidden = true; localStorage.removeItem("krollion-sent-" + r.day);
       startRound(dailySet(r.day), "daily", r.day);
     };
