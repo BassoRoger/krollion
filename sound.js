@@ -1,4 +1,4 @@
-// Krøllions lyde. Alle lyde laves i browseren med Web Audio, så der er ingen lydfiler.
+// Krøllions lyde laves i browseren med Web Audio. Grisegryntet er en optagelse: "Pig grunt" af erdie (freesound.org), CC BY 3.0, via Wikimedia Commons.
 window.KrollionSound = (function () {
   "use strict";
   var ac = null, master = null;
@@ -51,6 +51,29 @@ window.KrollionSound = (function () {
     noise(dur * 0.8, 0.06, delay, 900, 500);
   }
 
+  // Optagede lyde hentes én gang og afspilles gennem samme lydstyrke og lydknap som resten
+  var SAMPLES = {};
+  function sample(url, vol) {
+    var c = ctx(); if (!c || muted) return true;
+    var b = SAMPLES[url];
+    if (!b) {
+      SAMPLES[url] = "loading";
+      fetch(url).then(function (r) { return r.arrayBuffer(); })
+        .then(function (d) { return new Promise(function (ok, no) { c.decodeAudioData(d, ok, no); }); })
+        .then(function (buf) { SAMPLES[url] = buf; play(buf); })
+        .catch(function () { SAMPLES[url] = "fail"; });
+      return true;
+    }
+    if (b === "loading") return true;
+    if (b === "fail") return false;
+    play(b); return true;
+    function play(buf) {
+      var src = c.createBufferSource(), g = c.createGain(); src.buffer = buf;
+      src.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = vol || 1;
+      src.connect(g); g.connect(master); src.start();
+    }
+  }
+
   function noise(dur, vol, delay, from, to) {
     var c = ctx(); if (!c || muted) return;
     var t = c.currentTime + (delay || 0);
@@ -93,7 +116,7 @@ window.KrollionSound = (function () {
     // lastbilen
     engine: function (dur) { tone(55, dur, "sawtooth", 0.06, 0, 70); noise(dur, 0.05, 0, 200, 260); },
     clunk: function () { noise(0.1, 0.3, 0, 300, 120); tone(70, 0.15, "sine", 0.2); },
-    oink: function () { grunt(0, 125, 0.2); grunt(0.24, 105, 0.3); },
+    oink: function () { if (!sample("assets/oink.mp3", 1.6)) { grunt(0, 125, 0.2); grunt(0.24, 105, 0.3); } },
     // vægten vises
     weigh: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.12, i * 0.12); }); },
     click: function () { tone(900, 0.03, "square", 0.05); },
