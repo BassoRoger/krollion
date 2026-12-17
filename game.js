@@ -11,11 +11,11 @@
 
   // Sjældenhed: andelen af spillere med samme svar.
   var TIERS = [
-    { min: 15,  name: "Regnorm",              pts: 10,  sub: "Det svarede næsten alle",
+    { min: 8,   name: "Regnorm",              pts: 10,  sub: "Det svarede næsten alle",
       flavor: "Grisen gnasker en enkelt kornspire og går videre." },
-    { min: 5,   name: "Pattegris",            pts: 30,  sub: "Lidt ud over det sædvanlige",
+    { min: 2,   name: "Pattegris",            pts: 30,  sub: "Lidt ud over det sædvanlige",
       flavor: "En god mundfuld. Grisen slår et lille smæld med halen." },
-    { min: 1.5, name: "Sjælden",              pts: 60,  sub: "Det tænkte få på",
+    { min: 0.5, name: "Sjælden",              pts: 60,  sub: "Det tænkte få på",
       flavor: "Grisen finder et helt æble og bliver synligt rundere." },
     { min: 0,   name: "Guldgris",             pts: 85,  sub: "Næsten ingen svarede det",
       flavor: "Grisen tømmer et trug. Bukseknappen ville springe, hvis den havde bukser." },
@@ -289,7 +289,37 @@
     for (var i = 0; i < TIERS.length - 1; i++) if (pct >= TIERS[i].min) return TIERS[i];
     return TIERS[TIERS.length - 2];
   }
-  function tierOf(ans) { return tierFor(ans.pct, ans.top); }
+  // Sjældenheden følger spillerne: andelen blandes af startgættet (vægt som PRIOR_N svar) og de rigtige svar.
+  // Jo flere der siger et ord, jo mindre sjældent bliver det.
+  var PRIOR_N = 40, COUNTS = {};
+  function livePct(q, ans) {
+    var c = COUNTS[q.q];
+    if (!c || !c.total) return ans.pct;
+    var n = c.map[ans.name] || 0;
+    return (ans.pct / 100 * PRIOR_N + n) / (PRIOR_N + c.total) * 100;
+  }
+  function liveTop(q, ans) {
+    if (!ans.top) return false;
+    var c = COUNTS[q.q];   // krøllion-svaret mister titlen, hvis mere end 1 % af spillerne har sagt det
+    return !c || !c.total || (c.map[ans.name] || 0) / c.total <= 0.01;
+  }
+  function loadCounts(q) {
+    var cfg = window.KROLLION_CONFIG || {};
+    if (!cfg.SUPABASE_URL || COUNTS[q.q]) return;
+    fetch(cfg.SUPABASE_URL + "/rest/v1/answer_counts?qk=eq." + encodeURIComponent(q.q) + "&select=ans,n&limit=5000",
+      { headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + cfg.SUPABASE_KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) { var m = {}, t = 0; rows.forEach(function (x) { m[x.ans] = x.n; t += x.n; }); COUNTS[q.q] = { map: m, total: t }; })
+      .catch(function () {});
+  }
+  function countAnswer(q, name) {
+    var cfg = window.KROLLION_CONFIG || {};
+    if (!cfg.SUPABASE_URL) return;
+    fetch(cfg.SUPABASE_URL + "/rest/v1/rpc/count_answer", { method: "POST",
+      headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + cfg.SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ q: q.q, a: name }) }).catch(function () {});
+  }
+  function tierOf(ans, q) { return q ? tierFor(livePct(q, ans), liveTop(q, ans)) : tierFor(ans.pct, ans.top); }
   function tierByName(name) { for (var i = 0; i < TIERS.length; i++) if (TIERS[i].name === name) return i; return -1; }
 
   function dayNumber() {
@@ -443,6 +473,7 @@
     pending = null;
     hud();
     var q = state.questions[state.i];
+    loadCounts(q);
     ui.innerHTML =
       '<section class="card qcard"><div class="num">Spørgsmål ' + (state.i + 1) + ' af ' + ROUND_SIZE + '</div>' +
       '<h2>' + esc(q.q) + '</h2><div class="hint">Jo sjældnere svar, jo længere går grisen</div></section>' +
@@ -519,8 +550,9 @@
     var hit = input ? judge(q, input) : null;
     var pick = { q: q.q, input: (input || "").trim(), rarest: rarest(q), pts: 0 };
     if (hit) {
-      var t = tierOf(hit);
-      pick.name = hit.name; pick.pct = hit.pct; pick.tier = t.name; pick.pts = t.pts;
+      var t = tierOf(hit, q);
+      pick.name = hit.name; pick.pct = livePct(q, hit); pick.tier = t.name; pick.pts = t.pts;
+      countAnswer(q, hit.name);
     } else {
       pick.tier = reason === "time" ? "Tiden løb ud" : reason === "skip" ? "Sprunget over" : "Forkert";
     }
@@ -531,7 +563,7 @@
     // grisen går og spiser, derefter afsløres niveauet
     ui.innerHTML = '<div class="card walking">”' + esc(hit.name) + '”. Grisen spiser sig fremad</div>';
     SND.play("chomp");
-    var tt = tierOf(hit);
+    var tt = t;
     // jo sjældnere svar, jo hurtigere løber grisen
     KrollionScene.walkTo(total(), function () { reveal(pick, tt); }, [1.2, 1.6, 2.2, 3, 3.8][TIERS.indexOf(tt)]);
   }
