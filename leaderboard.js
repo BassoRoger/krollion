@@ -42,3 +42,27 @@ window.KrollionBoard = (function () {
     name: function () { return localStorage.getItem("krollion-name") || ""; }
   };
 })();
+
+// Vægte til fordelingskurven. Gemmes i samme tabel med negative dage, så toplisterne ikke ser dem:
+// dagens tur d har nøglen -100000-d, unlimited-pakke k har nøglen -(k+1).
+window.KrollionDist = (function () {
+  "use strict";
+  var cfg = window.KROLLION_CONFIG || {}, url = cfg.SUPABASE_URL, key = cfg.SUPABASE_KEY, online = !!(url && key);
+  var H = { apikey: key, Authorization: "Bearer " + key };
+  function local(k) { try { return JSON.parse(localStorage.getItem("krollion-dist-" + k)) || []; } catch (e) { return []; } }
+  return {
+    add: function (k, points) {
+      if (k == null) return;
+      var l = local(k); l.push(points); localStorage.setItem("krollion-dist-" + k, JSON.stringify(l.slice(-50)));
+      if (online) fetch(url + "/rest/v1/scores", { method: "POST", headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=minimal" }, H),
+        body: JSON.stringify({ day: k, name: "vægt", points: points }) }).catch(function () {});
+    },
+    get: function (k) {
+      if (!online) return Promise.resolve(local(k));
+      return fetch(url + "/rest/v1/scores?day=eq." + k + "&select=points&limit=10000", { headers: H })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) { return rows.map(function (x) { return x.points; }); })
+        .catch(function () { return local(k); });
+    }
+  };
+})();

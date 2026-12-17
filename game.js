@@ -23,9 +23,12 @@
       flavor: "Halen krøller, hjernen krøller. Ingen andre tænkte på det." }
   ];
 
-  var CURVE = { mean: 240, sd: 115, max: ROUND_SIZE * 100 };
+  var CURVE = { mean: 240, sd: 115, max: ROUND_SIZE * 100 };   // startgæt, før der er rigtige vægte
 
   var POOL = window.KROLLION_QUESTIONS.map(parseQuestion);
+  var PACKS = (window.KROLLION_PACKS || []).map(function (p) { return p.map(parseQuestion); });
+  var RAW_BY_Q = {};
+  window.KROLLION_QUESTIONS.concat.apply(window.KROLLION_QUESTIONS, window.KROLLION_PACKS || []).forEach(function (x) { RAW_BY_Q[x.q] = x; });
   var ui = document.getElementById("ui");
   var hudEl = document.getElementById("hud");
   var modal = document.getElementById("modal");
@@ -68,7 +71,7 @@
           info("Dagens tungeste grise", '<ol class="board" id="board"><li class="muted">Henter listen ...</li></ol>');
           return renderBoard({ day: dayNumber(), total: -1 });
         }
-        if (go === "unlimited") return hasUnlimited() ? startRound(randomSet(), "unlimited") : openBuy();
+        if (go === "unlimited") return hasUnlimited() ? playUnlimited() : openBuy();
         info(b.textContent, go === "howto" ? howtoHtml() : '<p>Kommer snart.</p>');
       };
     });
@@ -296,10 +299,12 @@
     }
     return out;
   }
-  function randomSet() {
-    var copy = POOL.slice();
-    for (var i = copy.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = copy[i]; copy[i] = copy[j]; copy[j] = t; }
-    return copy.slice(0, ROUND_SIZE);
+  // Unlimited spiller faste pakker på 7 i rækkefølge og starter forfra efter den sidste
+  function nextPack() { return PACKS.length ? (store("krollion-pack-next") || 0) % PACKS.length : -1; }
+  function playUnlimited() {
+    var k = nextPack();
+    if (k < 0) return;
+    startRound(PACKS[k], "unlimited", null, k);
   }
 
   function store(key, val) {
@@ -374,12 +379,12 @@
         };
       });
     };
-    document.getElementById("unl-link").onclick = function () { hasUnlimited() ? startRound(randomSet(), "unlimited") : openBuy(); };
+    document.getElementById("unl-link").onclick = function () { hasUnlimited() ? playUnlimited() : openBuy(); };
     document.getElementById("go").onclick = function () { startRound(dailySet(day), "daily", day); };
   }
 
-  function startRound(questions, mode, day) {
-    state = { questions: questions, mode: mode, day: day, i: 0, picks: [] };
+  function startRound(questions, mode, day, pack) {
+    state = { questions: questions, mode: mode, day: day, pack: pack, i: 0, picks: [] };
     SND.unlock(); SND.play("start");
     KrollionScene.jumpTo(0);
     KrollionScene.setGolden(false);
@@ -526,7 +531,9 @@
   }
 
   function endRound() {
-    var r = { mode: state.mode, day: state.day, total: total(), picks: state.picks, stage: state.mode === "daily" ? "choice" : "done" };
+    var r = { mode: state.mode, day: state.day, pack: state.pack, total: total(), picks: state.picks, stage: state.mode === "daily" ? "choice" : "done" };
+    if (r.mode === "unlimited" && r.pack != null) { store("krollion-pack-next", (r.pack + 1) % PACKS.length); KrollionDist.add(distKey(r), r.total); }
+    if (r.mode === "daily" && !store("krollion-day-" + r.day)) KrollionDist.add(distKey(r), r.total);
     if (state.mode === "daily") {
       // en ny tur samme dag tæller kun, hvis grisen bliver tungere end den gamle
       var prev = store("krollion-day-" + state.day);
@@ -555,8 +562,8 @@
       '<div class="scroll"><section class="card sheet verdict">' +
       '<div class="kicker">Slagtesedlen</div>' +
       '<div class="score-big">' + weight(r.total) + ' kg</div>' +
-      '<p class="facts"><span>+' + kg(r.total) + ' kg på turen</span><span>Tungere end ' + percentile(r.total) + ' % af dagens grise</span></p>' +
-      curveSvg(r.total) +
+      '<p class="facts"><span>+' + kg(r.total) + ' kg på turen</span><span>Tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af dagens grise</span></p>' +
+      curveSvg(r.total) + '<p class="small muted dist-note" id="dist-note">' + distNote(makeDist([])) + '</p>' +
       (r.best ? '<p class="best-note">Din første gris vejede ' + weight(r.best) + ' kg. Den er tungere, så den tæller stadig på toplisten.</p>' : '') +
       (r.record ? '<p class="best-note up">Ny rekord. Din gamle gris vejede ' + weight(r.record) + ' kg, og den nye vægt tæller nu.</p>' : '') +
       '<h3 class="lb-h">Dagens tungeste grise</h3>' +
@@ -568,7 +575,7 @@
       '<button class="btn wide" id="onward">Videre til svarene</button>' +
       '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
       '</div></section></div>';
-    renderBoard(r);
+    renderBoard(r); fillDist(r);
     var f = document.getElementById("lb-form");
     if (f) f.onsubmit = function (e) {
       e.preventDefault();
@@ -618,34 +625,69 @@
 
   // ---------- resultat ----------
 
-  function erf(x) {
-    var s = x < 0 ? -1 : 1; x = Math.abs(x);
-    var t = 1 / (1 + 0.3275911 * x);
-    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-    return s * y;
-  }
-  function percentile(score) { return Math.round(50 * (1 + erf((score - CURVE.mean) / (CURVE.sd * Math.SQRT2)))); }
-
-  function curveSvg(score) {
-    var W = 600, H = 170, base = 140, top = 22;
-    var pdf = function (x) { return Math.exp(-0.5 * Math.pow((x - CURVE.mean) / CURVE.sd, 2)); };
-    var X = function (v) { return 20 + v / CURVE.max * (W - 40); };
-    var Y = function (v) { return base - pdf(v) * (base - top); };
-    var line = [], fill = ["M" + X(0) + "," + base];
-    for (var v = 0; v <= CURVE.max; v += 5) {
-      line.push((v ? "L" : "M") + X(v).toFixed(1) + "," + Y(v).toFixed(1));
-      if (v <= score) fill.push("L" + X(v).toFixed(1) + "," + Y(v).toFixed(1));
+  // Fordelingen af vægte for dagen eller pakken: rigtige spilleres vægte plus 25 startgæt,
+  // så der også er en kurve med én spiller. Jo flere grise, jo mindre fylder startgættet.
+  function distKey(r) { return r.mode === "daily" ? -100000 - r.day : r.pack != null ? -(r.pack + 1) : null; }
+  var PRIOR = (function () {
+    var out = [];
+    for (var i = 0; i < 25; i++) {
+      var p = (i + 0.5) / 25, x = Math.sqrt(-2 * Math.log(p < 0.5 ? p : 1 - p));
+      var z = x - (2.515517 + 0.802853 * x + 0.010328 * x * x) / (1 + 1.432788 * x + 0.189269 * x * x + 0.001308 * x * x * x);
+      out.push(Math.max(0, Math.min(CURVE.max, CURVE.mean + (p < 0.5 ? -z : z) * CURVE.sd)));
     }
-    fill.push("L" + X(score).toFixed(1) + "," + Y(score).toFixed(1), "L" + X(score).toFixed(1) + "," + base + "Z");
+    return out;
+  })();
+  function makeDist(real) {
+    var all = PRIOR.concat(real || []), h = 45, dens = [], peak = 0;
+    for (var v = 0; v <= CURVE.max; v += 5) {
+      var d = 0;
+      all.forEach(function (x) { d += Math.exp(-0.5 * Math.pow((v - x) / h, 2)); });
+      dens.push(d); peak = Math.max(peak, d);
+    }
+    return { all: all, n: (real || []).length, dens: dens.map(function (d) { return d / peak; }),
+      mean: all.reduce(function (a, b) { return a + b; }, 0) / all.length };
+  }
+  function percentile(score, dist) {
+    var below = 0;
+    dist.all.forEach(function (x) { below += x < score ? 1 : x === score ? 0.5 : 0; });
+    return Math.round(below / dist.all.length * 100);
+  }
+  function distNote(dist) {
+    return dist.n ? "Kurven bygger på " + dist.n + (dist.n === 1 ? " gris" : " grise") + " og et startgæt." : "Startkurve, indtil de første grise er vejet.";
+  }
+  // tegner kurven med startgættet med det samme og bytter den, når de rigtige vægte er hentet
+  function fillDist(r) {
+    var key = distKey(r);
+    if (key == null) return;
+    KrollionDist.get(key).then(function (real) {
+      var d = makeDist(real), c = document.getElementById("curve"), p = document.getElementById("pct"), n = document.getElementById("dist-note");
+      if (c) c.outerHTML = curveSvg(r.total, d);
+      if (p) p.textContent = percentile(r.total, d);
+      if (n) n.textContent = distNote(d);
+    });
+  }
+
+  function curveSvg(score, dist) {
+    dist = dist || makeDist([]);
+    var W = 600, H = 170, base = 140, top = 22;
+    var X = function (v) { return 20 + v / CURVE.max * (W - 40); };
+    var Y = function (i) { return base - dist.dens[i] * (base - top); };
+    var line = [], fill = ["M" + X(0) + "," + base], i = 0;
+    for (var v = 0; v <= CURVE.max; v += 5, i++) {
+      line.push((v ? "L" : "M") + X(v).toFixed(1) + "," + Y(i).toFixed(1));
+      if (v <= score) fill.push("L" + X(v).toFixed(1) + "," + Y(i).toFixed(1));
+    }
+    var si = Math.min(dist.dens.length - 1, Math.round(score / 5));
+    fill.push("L" + X(score).toFixed(1) + "," + Y(si).toFixed(1), "L" + X(score).toFixed(1) + "," + base + "Z");
     var sx = X(score), lx = Math.min(W - 40, Math.max(40, sx));
-    return '<svg class="curve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Din placering på normalfordelingen">' +
+    return '<svg class="curve" id="curve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Din gris i fordelingen af alle grises vægt">' +
       '<path d="' + fill.join("") + '" fill="#eba7a2"/>' +
       '<path d="' + line.join("") + '" fill="none" stroke="#231a14" stroke-width="3"/>' +
       '<line x1="20" y1="' + base + '" x2="' + (W - 20) + '" y2="' + base + '" stroke="#231a14" stroke-width="2"/>' +
       '<line x1="' + sx + '" y1="' + (top - 4) + '" x2="' + sx + '" y2="' + base + '" stroke="#231a14" stroke-width="2" stroke-dasharray="5 4"/>' +
       '<text x="' + lx + '" y="13" text-anchor="middle" font-size="15" font-weight="700" fill="#231a14">Din gris</text>' +
       '<text x="20" y="162" font-size="13" fill="#6b5d50">' + weight(0) + ' kg</text>' +
-      '<text x="' + X(CURVE.mean) + '" y="162" font-size="13" fill="#6b5d50" text-anchor="middle">Gennemsnit ' + weight(CURVE.mean) + ' kg</text>' +
+      '<text x="' + X(dist.mean) + '" y="162" font-size="13" fill="#6b5d50" text-anchor="middle">Gennemsnit ' + weight(Math.round(dist.mean)) + ' kg</text>' +
       '<text x="' + (W - 20) + '" y="162" font-size="13" fill="#6b5d50" text-anchor="end">' + weight(CURVE.max) + ' kg</text></svg>';
   }
 
@@ -658,14 +700,14 @@
     ui.innerHTML =
       '<div class="scroll result-scroll"><p class="scroll-hint">Scroll for resultat</p>' +
       '<section class="card sheet result" id="result">' +
-      (r.mode === "daily" ? '' : '<div class="small muted">Unlimited runde</div>') +
+      (r.mode === "daily" ? '' : '<div class="small muted">Unlimited · pakke ' + ((r.pack || 0) + 1) + ' af ' + PACKS.length + '</div>') +
       '<div class="kicker">Din gris vejer</div><div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<div class="facts"><span>' + correct + ' af ' + ROUND_SIZE + ' rigtige</span><span>+' + kg(r.total) + ' kg</span></div>' +
       curveSvg(r.total) +
-      '<p class="small muted" style="margin:0">Din gris er tungere end ' + percentile(r.total) + ' % af alle andres grise i dag.</p>' +
+      '<p class="small muted" style="margin:0">Din gris er tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af grisene ' + (r.mode === "daily" ? "i dag" : "i pakke " + ((r.pack || 0) + 1)) + '. <span id="dist-note">' + distNote(makeDist([])) + '</span></p>' +
       '<div class="ad mrec" aria-label="Annonce">Annonce 300 × 250</div>' +
       '<div class="results">' + r.picks.map(function (p) {
-        var raw = window.KROLLION_QUESTIONS.filter(function (x) { return x.q === p.q; })[0];
+        var raw = RAW_BY_Q[p.q];
         var top = raw ? parseQuestion(raw).answers.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10) : [];
         return '<details><summary><span class="q">' + esc(p.q) + '</span><span class="pts">+' + kg(p.pts) + ' kg</span></summary>' +
           '<p class="top-h">De 10 sjældneste svar</p><ul class="rare">' + top.map(function (a) {
@@ -677,7 +719,8 @@
       unlimitedBox() + '</section></div>';
 
     document.getElementById("share").onclick = function () { share(r, area); };
-    var play = document.getElementById("play-unl"); if (play) play.onclick = function () { startRound(randomSet(), "unlimited"); };
+    fillDist(r);
+    var play = document.getElementById("play-unl"); if (play) play.onclick = function () { playUnlimited(); };
     var buy = document.getElementById("buy"); if (buy) buy.onclick = openBuy;
     Array.prototype.forEach.call(document.querySelectorAll("[data-day]"), function (b) {
       b.onclick = function () {
@@ -712,7 +755,7 @@
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
     document.getElementById("test-unl").onclick = function () {
-      store("krollion-unlimited", true); modal.hidden = true; startRound(randomSet(), "unlimited");
+      store("krollion-unlimited", true); modal.hidden = true; playUnlimited();
     };
   }
 
@@ -730,7 +773,7 @@
     var q = new URLSearchParams(location.search), paid = q.get("paid");
     if (!paid || !q.get("cs")) return showStart();
     history.replaceState(null, "", location.pathname);
-    if (paid === "unlimited") { store("krollion-unlimited", true); return startRound(randomSet(), "unlimited"); }
+    if (paid === "unlimited") { store("krollion-unlimited", true); return playUnlimited(); }
     if (paid === "rerun") { var d = dayNumber(); return startRound(dailySet(d), "daily", d); }
     showStart();
   })();
