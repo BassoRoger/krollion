@@ -540,7 +540,7 @@ window.KrollionScene = (function () {
   var SKINIMG = {};
   // julegrisen: den almindelige gris med nissehue, tegnet af Gemini i alle 4 gangbilleder
   var JUL = [];
-  [0, 1, 2, 3].forEach(function (i) { loadImg("assets/skins/jul_" + i + ".png", function (im) { JUL[i] = im; }); });
+  [0, 1, 2, 3].forEach(function (i) { loadImg("assets/skins/jul_" + i + ".png?v=2", function (im) { JUL[i] = im; }); });
   function julPig() { return extras.xmas && (!skin || skin.id === "patte") && JUL.length === 4 && JUL[0] && JUL[1] && JUL[2] && JUL[3]; }
   function pigFrame(t) {
     var f = walking ? Math.floor(t / (140 / Math.max(1, speed * 0.8))) % 4 : 0;
