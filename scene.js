@@ -607,7 +607,7 @@ window.KrollionScene = (function () {
     } else {
       drawRamp(truckLeft, feet, floorLift, rampLen, ramp);
       var alphaIn = e.phase === "drive" ? Math.max(0, Math.min(1, (SLAUGHTER_X + 20 - e.tx) / 90)) : 1;
-      if (pigVisible) { mctx.globalAlpha = alphaIn; drawPig((pxWorld - camX) * SCALE, feet - lift, t, lift > 0 ? Math.round(th * 0.5) : 0); mctx.globalAlpha = 1; }   // bag tremmerne
+      if (pigVisible) { mctx.globalAlpha = alphaIn; drawPig((pxWorld - camX) * SCALE, feet - lift, t); mctx.globalAlpha = 1; }   // bag tremmerne
       if (e.phase !== "inside" && e.phase !== "done") {
         drawTruck(truck, truckLeft, feet, tw, th, alphaIn);
       }
