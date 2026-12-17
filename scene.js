@@ -36,6 +36,9 @@ window.KrollionScene = (function () {
   var pigX = START_X, targetX = START_X;
   var fat = 0, targetFat = 0;  // 0 til 1
   var golden = false, walking = false, onArrive = null;
+  // easter eggs: øf ved klik, solbriller (Konami), nissehue og sne i december, nat mellem kl. 0 og 4
+  var previewing = false;
+  var extras = { shades: false, xmas: false, night: false }, poke = 0, bubble = null, pigBox = null, headShake = 0, snow = [];
   var skin = null, ACC = {};
   // tilbehør i grisens billedkoordinater (215 x 124): midtpunkt x, y og bredde
   var ACC_POS = {
@@ -93,7 +96,7 @@ window.KrollionScene = (function () {
       }
       if (biomeIndex(camX + W / 2) === 7) { mctx.globalAlpha = 0.35; mctx.fillStyle = "#ff9a5a"; mctx.fillRect(0, 0, cw, sh); mctx.globalAlpha = 1; }
     }
-    if (sunImg) {
+    if (sunImg && !extras.night) {
       var bobSun = Math.round(Math.sin(t / 1400) * 2);
       mctx.drawImage(sunImg, Math.round(cw - sunImg.width - 40 - (camX * 0.03) % 30), 18 + bobSun);
     }
@@ -476,7 +479,62 @@ window.KrollionScene = (function () {
       }
       img = img._gold;
     }
-    mctx.drawImage(img, ox, oy, w, h);
+    var hop = poke ? Math.round(Math.sin(Math.min(1, poke / 420) * Math.PI) * h * 0.18) : 0;
+    var turn = headShake ? Math.round(Math.sin(headShake / 40) * 3) : 0;
+    mctx.drawImage(img, ox + turn, oy - hop, w, h);
+    if (!previewing) { pigBox = { x: ox, y: oy - hop, w: w, h: h }; drawExtras(ox + turn, oy - hop, w, h, t); }
+  }
+
+  function drawExtras(ox, oy, w, h, t) {
+    // øjet sidder ved 83 % af bredden og 31 % af højden, hovedets top ved ca. 12 %
+    var ex = ox + w * 0.83, ey = oy + h * 0.31, hx = ex, hy = ey;
+    if (extras.shades) {
+      var gw = Math.round(w * 0.16), gh = Math.max(4, Math.round(h * 0.07));
+      mctx.fillStyle = "#111";
+      mctx.fillRect(Math.round(ex - gw * 0.55), Math.round(ey - gh * 0.55), gw, gh);
+      mctx.fillRect(Math.round(ex - gw * 0.95), Math.round(ey - gh * 0.45), Math.round(gw * 0.45), Math.max(2, Math.round(gh * 0.3)));
+      mctx.fillStyle = "#7b8cff"; mctx.fillRect(Math.round(ex - gw * 0.4), Math.round(ey - gh * 0.35), Math.round(gw * 0.22), Math.max(2, Math.round(gh * 0.3)));
+    }
+    if (extras.xmas) {
+      var cw2 = Math.round(w * 0.2), cx2 = Math.round(ox + w * 0.8), base = Math.round(oy + h * 0.15), steps = 8, sh = Math.max(2, Math.round(h * 0.03));
+      mctx.fillStyle = "#c8202a";
+      for (var r = 0; r < steps; r++) {
+        var rw = Math.round(cw2 * (1 - r / steps)), lean = Math.round(r * cw2 * 0.06);
+        mctx.fillRect(cx2 - Math.round(rw / 2) - lean, base - (r + 1) * sh, rw, sh);
+      }
+      mctx.fillStyle = "#fff";
+      mctx.fillRect(cx2 - Math.round(cw2 * 0.58), base - sh, Math.round(cw2 * 1.16), sh * 2);
+      var tipx = cx2 - Math.round(steps * cw2 * 0.06) - sh, tipy = base - steps * sh - sh * 2;
+      mctx.fillRect(tipx, tipy, sh * 3, sh * 3);
+    }
+    if (bubble && t < bubble.until) {
+      mctx.font = "bold " + Math.max(16, Math.round(h * 0.16)) + "px system-ui, sans-serif";
+      var tw = mctx.measureText(bubble.text).width, px = Math.max(8, Math.min(canvas.width - tw - 28, Math.round(hx - tw / 2 - 10))), py = Math.round(oy - h * 0.22);
+      mctx.fillStyle = "#fff"; mctx.strokeStyle = "#231a14"; mctx.lineWidth = 3;
+      mctx.fillRect(px, py - 26, tw + 20, 34); mctx.strokeRect(px, py - 26, tw + 20, 34);
+      mctx.fillStyle = "#231a14"; mctx.fillText(bubble.text, px + 10, py);
+    }
+  }
+
+  // nat og sne lægges over hele billedet til sidst
+  function drawWeather(dt, t) {
+    var cw = canvas.width, ch = canvas.height;
+    if (extras.night) {
+      mctx.fillStyle = "rgba(12, 18, 60, 0.55)"; mctx.fillRect(0, 0, cw, ch);
+      mctx.fillStyle = "#fff8d0";
+      for (var i = 0; i < 40; i++) { if ((t / 400 + i * 7) % 11 < 1) continue; mctx.fillRect(Math.round(hash(i + 31) * cw), Math.round(hash(i + 77) * ch * 0.4), 2, 2); }
+      mctx.beginPath(); mctx.arc(cw - 120, 70, 30, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = "rgba(12, 18, 60, 1)"; mctx.beginPath(); mctx.arc(cw - 108, 62, 26, 0, Math.PI * 2); mctx.fill();
+    }
+    if (extras.xmas && !lowPower) {
+      while (snow.length < 90) snow.push({ x: Math.random() * cw, y: Math.random() * ch, s: 1 + Math.random() * 2.5, v: 0.03 + Math.random() * 0.05 });
+      mctx.fillStyle = "#fff";
+      snow.forEach(function (f) {
+        f.y += f.v * dt * f.s; f.x += Math.sin((t + f.y) / 900) * 0.3;
+        if (f.y > ch) { f.y = -4; f.x = Math.random() * cw; }
+        mctx.fillRect(Math.round(f.x), Math.round(f.y), Math.round(f.s * 2), Math.round(f.s * 2));
+      });
+    }
   }
 
   function drawAcc(list, back, ox, oy, sx, sy, t) {
@@ -512,11 +570,13 @@ window.KrollionScene = (function () {
   // tegner en gris med et skin på et andet lærred (bruges i skin-vælgeren)
   function preview(sk, cv) {
     var keep = mctx, ks = skin, kf = fat, kg = golden, kw = walking;
+    previewing = true;
     setSkin(sk); fat = 0.9; golden = false; walking = false;
     mctx = cv.getContext("2d"); mctx.clearRect(0, 0, cv.width, cv.height);
     var img = IMG.pig0 || pigFrame(0);
     drawPig(cv.width / 2, cv.height - 6, 0, cv.height - 10);
     mctx = keep; skin = ks; fat = kf; golden = kg; walking = kw;
+    previewing = false;
   }
   function setSkin(s) {
     skin = s;
@@ -684,6 +744,9 @@ window.KrollionScene = (function () {
     drawDust(feet, dt);
     if (ending) drawEnding(t, dt);
     else drawPig((pigX - cx) * SCALE, feet, t);
+    poke = poke ? (poke + dt > 420 ? 0 : poke + dt) : 0;
+    headShake = headShake ? (headShake + dt > 700 ? 0 : headShake + dt) : 0;
+    drawWeather(dt, t);
     mctx.restore();
     requestAnimationFrame(loop);
   }
@@ -777,6 +840,14 @@ window.KrollionScene = (function () {
   }
   function areaFor(points) { return BIOMES[biomeIndex(START_X + points * PX_PER_POINT)].name; }
   function setGolden(on) { golden = !!on; }
+  function hitPig(clientX, clientY) {
+    if (!pigBox) return false;
+    var r = canvas.getBoundingClientRect(), x = (clientX - r.left) * canvas.width / r.width, y = (clientY - r.top) * canvas.height / r.height;
+    return x >= pigBox.x && x <= pigBox.x + pigBox.w && y >= pigBox.y && y <= pigBox.y + pigBox.h;
+  }
+  function say(text, ms) { bubble = { text: text, until: performance.now() + (ms || 1200) }; }
 
-  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, skipEnd: skipEnd, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
+  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, skipEnd: skipEnd, hitPig: hitPig, say: say,
+    poke: function () { poke = 1; }, shakeHead: function () { headShake = 1; },
+    setExtras: function (o) { for (var k in o) extras[k] = o[k]; }, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
 })();

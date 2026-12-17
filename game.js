@@ -463,6 +463,7 @@
       pending = null;
       msg.className = "miss"; SND.play("wrong");
       msg.textContent = "\u201d" + guess + "\u201d kender grisen ikke. Prøv igen.";
+      if (/^(gris|grisen|kroelli?on|krollion|svin|so|pattegris)$/.test(norm(guess))) { msg.textContent = "Kannibal? Grisen nægter at spise sig selv."; KrollionScene.shakeHead(); KrollionScene.say("Nej tak!", 1400); SND.play("oink"); }
       if (KrollionSettings.get("clearWrong")) input.value = "";
       input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
       input.focus();
@@ -843,4 +844,36 @@
     if (paid === "rerun") { var d = dayNumber(); return startRound(dailySet(d), "daily", d); }
     showStart();
   })();
+})();
+
+// ---------- easter eggs ----------
+(function () {
+  "use strict";
+  var S = window.KrollionScene, SND = window.KrollionSound;
+  if (!S) return;
+  var today = new Date().toDateString();
+  // klik på grisen: øf
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("button, input, a, label, summary, select, textarea, .card, .sheet, .gauge, .stamp, .drawer, .modal, .hud")) return;
+    if (!S.hitPig(e.clientX, e.clientY)) return;
+    S.poke(); S.say("Øf!", 1000); SND.play("oink");
+  });
+  // Konami-koden på tastaturet: solbriller resten af dagen
+  var seq = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"], pos = 0;
+  document.addEventListener("keydown", function (e) {
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    pos = k === seq[pos] ? pos + 1 : (k === seq[0] ? 1 : 0);
+    if (pos === seq.length) {
+      pos = 0; localStorage.setItem("krollion-shades", today);
+      S.setExtras({ shades: true }); S.poke(); S.say("Cool gris.", 1600); SND.play("tier", 3);
+    }
+  });
+  if (localStorage.getItem("krollion-shades") === today) S.setExtras({ shades: true });
+  // jul i december til og med 26., nat mellem kl. 0 og 4
+  function clock() {
+    var d = new Date(), night = d.getHours() < 4;
+    S.setExtras({ xmas: d.getMonth() === 11 && d.getDate() <= 26, night: night });
+    if (night && Math.random() < 0.15) S.say("Gaaab...", 1600);
+  }
+  clock(); setInterval(clock, 10000);
 })();
