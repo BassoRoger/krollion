@@ -605,3 +605,7 @@ body.low-power .crt { animation: none; }
 @media (hover: hover) { .skin:not(.locked):hover { background: #f4a7a0; } }
 .skin-pic { display: block; width: 100%; height: auto; image-rendering: pixelated; margin-bottom: 4px; }
 .skin.locked .skin-pic { filter: grayscale(1) brightness(.6); }
+
+/* lukket menu må ikke ligge oven på vinduer */
+.drawer[hidden], .drawer-shade[hidden] { display: none !important; }
+.modal { z-index: 70; }
