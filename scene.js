@@ -109,7 +109,38 @@ window.KrollionScene = (function () {
     return c;
   }
   var NO_SNOW = { pig0: 1, pig1: 1, pig2: 1, pig3: 1, truck: 1 };
-  function pic(name) { var im = IMG[name]; return extras.xmas && !NO_SNOW[name] ? snowy(im) : im; }
+  // vinterfarver laves én gang pr. billede: jorden fryser blåhvid, bakkerne bliver blege og snedækkede
+  function wintry(img, kind) {
+    if (!img || !img.width) return img;
+    var k = "_w_" + kind; if (img[k]) return img[k];
+    var c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    var g = c.getContext("2d");
+    g.filter = kind === "ground" ? "saturate(0.35) brightness(0.92)" : kind === "hills" ? "saturate(0.25) brightness(1.25)" : "saturate(0.7)";
+    g.drawImage(img, 0, 0); g.filter = "none";
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = kind === "ground" ? "rgba(150, 190, 235, 0.32)" : kind === "hills" ? "rgba(235, 242, 255, 0.45)" : "rgba(200, 220, 245, 0.12)";
+    g.fillRect(0, 0, c.width, c.height);
+    if (kind === "ground") {   // rimfrost og iskrystaller i jorden
+      for (var i = 0; i < c.width * c.height / 180; i++) {
+        var x = Math.floor(hash(i * 3 + 1) * c.width), y = Math.floor(hash(i * 5 + 2) * c.height);
+        g.fillStyle = hash(i + 9) < 0.5 ? "rgba(255,255,255,0.8)" : "rgba(190,225,255,0.7)";
+        g.fillRect(x, y, hash(i + 4) < 0.3 ? 2 : 1, 1);
+      }
+      for (i = 0; i < c.width / 40; i++) {   // isårer
+        var ix = Math.floor(hash(i + 50) * c.width), iy = Math.floor(c.height * (0.35 + hash(i + 60) * 0.55));
+        g.fillStyle = "rgba(210, 235, 255, 0.55)";
+        g.fillRect(ix, iy, 6 + Math.floor(hash(i + 70) * 18), 1);
+      }
+    }
+    img[k] = c; return c;
+  }
+  var KIND = { g_yard: "ground", g_grass: "ground", g_wheat: "ground", g_forest: "ground", g_field: "ground", g_mud: "ground", g_concrete: "ground", hills: "hills", tufts: "plant", bush: "plant", appletree: "plant", beech: "plant", wheat: "plant", potato: "plant", cabbage: "plant" };
+  function pic(name) {
+    var im = IMG[name];
+    if (!extras.xmas || NO_SNOW[name] || !im) return im;
+    if (KIND[name]) im = wintry(im, KIND[name]);
+    return snowy(im);
+  }
   var LIGHT_COLORS = ["#ff3b3b", "#ffd23b", "#3bff6a", "#3bb6ff", "#ff6bd8"];
   function lights(img, x, y, sx, sy) {
     if (!extras.xmas || !img || !img._bulbs) return;
@@ -141,12 +172,21 @@ window.KrollionScene = (function () {
         if (k % 2) { mctx.save(); mctx.translate(x + sw, 0); mctx.scale(-1, 1); mctx.drawImage(sky, 0, 0, sw, sh); mctx.restore(); }
         else mctx.drawImage(sky, x, 0, sw, sh);
       }
-      if (extras.xmas) { mctx.fillStyle = "rgba(225, 235, 250, 0.28)"; mctx.fillRect(0, 0, cw, sh); }
+      if (extras.xmas) {   // bleg vinterhimmel: grå-blå foroven, lys mod horisonten
+        mctx.globalAlpha = 0.62; mctx.fillStyle = "#c9d6e6"; mctx.fillRect(0, 0, cw, sh);
+        mctx.globalAlpha = 0.35; mctx.fillStyle = "#eef2f7"; mctx.fillRect(0, Math.round(sh * 0.55), cw, Math.round(sh * 0.45));
+        mctx.globalAlpha = 1;
+      }
       if (biomeIndex(camX + W / 2) === 7) { mctx.globalAlpha = 0.35; mctx.fillStyle = "#ff9a5a"; mctx.fillRect(0, 0, cw, sh); mctx.globalAlpha = 1; }
     }
     if (sunImg && !extras.night) {
       var bobSun = Math.round(Math.sin(t / 1400) * 2);
-      mctx.drawImage(sunImg, Math.round(cw - sunImg.width - 40 - (camX * 0.03) % 30), 18 + bobSun);
+      var sx0 = Math.round(cw - sunImg.width - 40 - (camX * 0.03) % 30);
+      if (extras.xmas) {   // lav, bleg vintersol bag et tyndt skylag
+        var ws = sunImg._winter;
+        if (!ws) { ws = document.createElement("canvas"); ws.width = sunImg.width; ws.height = sunImg.height; var wg = ws.getContext("2d"); wg.filter = "saturate(0.2) brightness(1.35)"; wg.drawImage(sunImg, 0, 0); sunImg._winter = ws; }
+        mctx.globalAlpha = 0.75; mctx.drawImage(ws, sx0 + 20, Math.round(groundY() * SCALE * 0.38) + bobSun, Math.round(ws.width * 0.75), Math.round(ws.height * 0.75)); mctx.globalAlpha = 1;
+      } else mctx.drawImage(sunImg, sx0, 18 + bobSun);
     }
     if (cloudImg) {
       var span = cw + 400;
