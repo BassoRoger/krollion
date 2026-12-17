@@ -460,13 +460,14 @@
       if (t.top) { KrollionScene.setGolden(true); setTimeout(function () { KrollionScene.setGolden(false); }, 2600); }
       stamp = '<div class="stamp big' + (t.top ? ' top' : '') + '"><small>Kontrolleret</small><b>' + t.name + '</b><i>' + t.flavor + '</i></div>';
     } else {
-      stamp = '<div class="stamp big wrong"><small>Kasseret</small><b>' + (pick.tier === "Tiden løb ud" ? "For sent" : pick.tier) + '</b><i>Grisen står stille og kigger efter mad.</i></div>';
+      stamp = "";
     }
     // klistermærket rammer skærmen: lyden kommer når det lander
-    setTimeout(function () { SND.play("sticker"); }, 260);
+    if (t) setTimeout(function () { SND.play("sticker"); }, 260);
     setTimeout(function () { SND.play(t ? "tier" : "stamp", t ? TIERS.indexOf(t) : 0); }, 420);
     ui.innerHTML = '<div class="title-screen reveal-screen"><div class="reveal-stamp">' + stamp + '</div>' +
-      '<div class="title-bottom"><button class="start-btn" id="next">' + (last ? "Se resultat" : "Videre") + '</button></div></div>';
+      '<div class="title-bottom">' + (t ? "" : '<p class="miss-line">' + (pick.tier === "Tiden løb ud" ? "Tiden løb ud. Grisen fik ingen mad." : "Forkert. Grisen fik ingen mad.") + '</p>') +
+      '<button class="start-btn" id="next">' + (last ? "Se resultat" : "Videre") + '</button></div></div>';
     var next = document.getElementById("next");
     next.focus();
     next.onclick = function () {

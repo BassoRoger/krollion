@@ -633,3 +633,4 @@ body.low-power .crt { animation: none; }
 @media (prefers-reduced-motion: reduce) { .stamp.big { animation: none; transform: rotate(-6deg); } }
 .stamp.big { text-align: center; }
 .stamp.big.top b { font-size: clamp(30px, 4.6vw, 54px); }
+.miss-line { margin: 0; padding: 10px 14px; font: 700 15px "Avenir Next", system-ui, sans-serif; letter-spacing: .08em; color: #fff7e6; background: rgba(166, 50, 36, .9); border-radius: 6px; }
