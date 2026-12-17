@@ -287,20 +287,26 @@
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return Math.max(1, Math.round((today - LAUNCH) / 864e5) + 1);
   }
+  // Dagens tur tager pakke 30, 29, 28 ... bagud fra pakke 30 (dag 1 = pakke 30).
+  // Unlimited bruger de pakker, der ikke er dagens tur i dag eller senere: de tidligere dages og
+  // nye pakker lagt nederst i packs.js (pakke 31 og frem). Så ser ingen dagens spørgsmål før tid.
+  var DAILY_START = 29;   // indeks for pakke 30
+  function dailyPackIndex(day) { return DAILY_START + 1 - day; }
   function dailySet(day) {
-    var out = [];
-    // Dag 1 bruger spørgsmål 1 til 7, dag 2 bruger 8 til 14 osv. Nye spørgsmål lægges nederst
-    // i questions.js, så dage der allerede er spillet, aldrig ændrer sig.
-    // Løber puljen tør, vælges der fast ud fra dagens nummer.
-    for (var i = 0; i < ROUND_SIZE; i++) {
-      var idx = (day - 1) * ROUND_SIZE + i;
-      if (idx >= POOL.length) { var h = (day * 2654435761 + i * 40503) >>> 0; idx = h % POOL.length; }
-      out.push(POOL[idx]);
-    }
+    var k = dailyPackIndex(day);
+    if (k >= 0 && PACKS[k]) return PACKS[k];
+    var out = [];   // ingen pakke tilbage: fast valg fra den gamle pulje ud fra dagens nummer
+    for (var i = 0; i < ROUND_SIZE; i++) out.push(POOL[((day * 2654435761 + i * 40503) >>> 0) % POOL.length]);
     return out;
   }
   // Unlimited spiller faste pakker på 7 i rækkefølge og starter forfra efter den sidste
-  function nextPack() { return PACKS.length ? (store("krollion-pack-next") || 0) % PACKS.length : -1; }
+  function unlimitedPacks() {
+    var today = dailyPackIndex(dayNumber()), out = [];
+    for (var k = 0; k < PACKS.length; k++) if (k > DAILY_START || k < today) out.push(k);
+    return out.length ? out : [PACKS.length - 1];
+  }
+  function unlimitedCount() { return unlimitedPacks().length; }
+  function nextPack() { var l = unlimitedPacks(); return PACKS.length ? l[(store("krollion-pack-next") || 0) % l.length] : -1; }
   function playUnlimited() {
     var k = nextPack();
     if (k < 0) return;
@@ -532,7 +538,7 @@
 
   function endRound() {
     var r = { mode: state.mode, day: state.day, pack: state.pack, total: total(), picks: state.picks, stage: state.mode === "daily" ? "choice" : "done" };
-    if (r.mode === "unlimited" && r.pack != null) { store("krollion-pack-next", (r.pack + 1) % PACKS.length); KrollionDist.add(distKey(r), r.total); }
+    if (r.mode === "unlimited" && r.pack != null) { store("krollion-pack-next", ((store("krollion-pack-next") || 0) + 1) % unlimitedCount()); KrollionDist.add(distKey(r), r.total); }
     if (r.mode === "daily" && !store("krollion-day-" + r.day)) KrollionDist.add(distKey(r), r.total);
     if (state.mode === "daily") {
       // en ny tur samme dag tæller kun, hvis grisen bliver tungere end den gamle
@@ -700,7 +706,7 @@
     ui.innerHTML =
       '<div class="scroll result-scroll"><p class="scroll-hint">Scroll for resultat</p>' +
       '<section class="card sheet result" id="result">' +
-      (r.mode === "daily" ? '' : '<div class="small muted">Unlimited · pakke ' + ((r.pack || 0) + 1) + ' af ' + PACKS.length + '</div>') +
+      (r.mode === "daily" ? '' : '<div class="small muted">Unlimited · pakke ' + ((r.pack || 0) + 1) + '</div>') +
       '<div class="kicker">Din gris vejer</div><div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<div class="facts"><span>' + correct + ' af ' + ROUND_SIZE + ' rigtige</span><span>+' + kg(r.total) + ' kg</span></div>' +
       curveSvg(r.total) +
