@@ -631,3 +631,5 @@ body.low-power .crt { animation: none; }
   100% { transform: scale(1) rotate(-6deg); }
 }
 @media (prefers-reduced-motion: reduce) { .stamp.big { animation: none; transform: rotate(-6deg); } }
+.stamp.big { text-align: center; }
+.stamp.big.top b { font-size: clamp(30px, 4.6vw, 54px); }
