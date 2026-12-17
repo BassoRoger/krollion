@@ -28,10 +28,10 @@
   // Når dagenes spørgsmål skifter, slettes gamle resultater for dagene én gang, så alle kan spille dag 1 igen.
   // Unlimited, skins, streak og navn bliver liggende. Hæv tallet næste gang spørgsmålene for dagene skifter.
   (function () {
-    var QVER = "2";
+    var QVER = "3";
     try {
       if (localStorage.getItem("krollion-qver") === QVER) return;
-      Object.keys(localStorage).forEach(function (k) { if (/^krollion-(day|sent|board|dist)-/.test(k)) localStorage.removeItem(k); });
+      Object.keys(localStorage).forEach(function (k) { if (/^krollion-(day|sent|board|dist|claimed)-/.test(k)) localStorage.removeItem(k); });
       localStorage.setItem("krollion-qver", QVER);
     } catch (e) {}
   })();
