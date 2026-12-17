@@ -237,7 +237,14 @@
   }
   function dailySet(day) {
     var out = [];
-    for (var i = 0; i < ROUND_SIZE; i++) out.push(POOL[((day - 1) * ROUND_SIZE + i) % POOL.length]);
+    // Dag 1 bruger spørgsmål 1 til 7, dag 2 bruger 8 til 14 osv. Nye spørgsmål lægges nederst
+    // i questions.js, så dage der allerede er spillet, aldrig ændrer sig.
+    // Løber puljen tør, vælges der fast ud fra dagens nummer.
+    for (var i = 0; i < ROUND_SIZE; i++) {
+      var idx = (day - 1) * ROUND_SIZE + i;
+      if (idx >= POOL.length) { var h = (day * 2654435761 + i * 40503) >>> 0; idx = h % POOL.length; }
+      out.push(POOL[idx]);
+    }
     return out;
   }
   function randomSet() {

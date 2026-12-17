@@ -1,4 +1,5 @@
-// Spørgsmålspuljen. Hvert svar: "Navn|alternativ|alternativ:andel i procent".
+// Spørgsmålspuljen. Nye spørgsmål tilføjes KUN nederst, ellers skifter tidligere dages spørgsmål.
+// Hvert svar: "Navn|alternativ|alternativ:andel i procent".
 // Andelen er startværdier fra testpanelet. Senere erstattes de af rigtige spillertal.
 window.KROLLION_QUESTIONS = [
   {
