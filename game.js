@@ -521,7 +521,7 @@
     next.focus();
     next.onclick = function () {
       state.i++;
-      if (state.i < ROUND_SIZE) countdown(); else endRound();
+      if (state.i < ROUND_SIZE) askQuestion(); else endRound();
     };
   }
 
@@ -533,8 +533,15 @@
       if (prev && prev.total >= r.total) { r.best = prev.total; r.bestPicks = prev.picks; store("krollion-day-" + state.day, Object.assign({}, prev, { stage: "choice", lastTry: r.total })); }
       else { if (prev) { r.record = prev.total; localStorage.removeItem("krollion-sent-" + state.day); } store("krollion-day-" + state.day, r); }
     }
-    ui.innerHTML = '<div class="card walking">Slagterbilen kommer efter grisen</div>';
-    KrollionScene.endRun(function () { SND.play("weigh"); if (r.mode === "daily") showVerdict(r); else showResult(r); });
+    ui.innerHTML = '<div class="title-screen"><div></div><div class="title-bottom">' +
+      '<button class="start-btn" id="skip-ride">Spring turen over</button></div></div>';
+    var skipBtn = document.getElementById("skip-ride");
+    var skipFrom = Date.now() + 400;   // Enter fra "Se resultat" må ikke springe turen over med det samme
+    var skipKey = function (ev) { if (ev.key === "Enter" && Date.now() > skipFrom) { ev.preventDefault(); KrollionScene.skipEnd(); } };
+    document.addEventListener("keydown", skipKey);
+    skipBtn.onclick = function () { KrollionScene.skipEnd(); };
+    KrollionScene.endRun(function () {
+      document.removeEventListener("keydown", skipKey); SND.play("weigh"); if (r.mode === "daily") showVerdict(r); else showResult(r); });
   }
 
   // ---------- slagtesedlen: vægt, placering og valget mellem en ny tur og Videre ----------

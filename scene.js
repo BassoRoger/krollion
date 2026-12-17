@@ -767,8 +767,16 @@ window.KrollionScene = (function () {
     snd("engine", 2.5);
     ending = { phase: "arrive", time: 0, tx: camX - 20, stopX: pigX + 50 + twW, done: done };
   }
+  // springer lastbilturen over: lastbilen står ved slagteriet, og vejningen vises med det samme
+  function skipEnd() {
+    var e = ending;
+    if (!e || e.phase === "done") return;
+    camX = SLAUGHTER_X - W * 0.62; e.tx = SLAUGHTER_X + 20; e.jumped = true;
+    e.phase = "done"; e.time = 0;
+    var cb = e.done; e.done = null; if (cb) cb();
+  }
   function areaFor(points) { return BIOMES[biomeIndex(START_X + points * PX_PER_POINT)].name; }
   function setGolden(on) { golden = !!on; }
 
-  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
+  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, skipEnd: skipEnd, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
 })();
