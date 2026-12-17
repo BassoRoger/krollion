@@ -590,3 +590,18 @@ body.low-power .crt { animation: none; }
   .ad.rail { top: 72px; transform: none; max-height: calc(100vh - 96px); }
 }
 @media (max-width: 560px) { .hud { right: 140px; } }
+
+/* hjørnet: 4 ikoner i 2 x 2 */
+.corner-right { display: grid; grid-template-columns: repeat(2, 42px); gap: 6px; }
+.hud { right: 112px; }
+@media (min-width: 1180px) { .ad.rail { top: 118px; max-height: calc(100vh - 142px); } }
+.skin-streak { margin: 0 0 10px; }
+.skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 52vh; overflow: auto; }
+.skin { text-align: left; padding: 10px 12px; border: 1px solid rgba(58,31,20,.25); border-radius: 8px; background: rgba(251,246,236,.9); color: #3a1f14; font: inherit; cursor: pointer; }
+.skin b { display: block; font-size: 14px; }
+.skin small { opacity: .7; font-size: 12px; }
+.skin.on { background: #f4a7a0; border-color: #3a1f14; }
+.skin.locked { opacity: .45; cursor: default; }
+@media (hover: hover) { .skin:not(.locked):hover { background: #f4a7a0; } }
+.skin-pic { display: block; width: 100%; height: auto; image-rendering: pixelated; margin-bottom: 4px; }
+.skin.locked .skin-pic { filter: grayscale(1) brightness(.6); }

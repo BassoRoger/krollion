@@ -36,6 +36,19 @@ window.KrollionScene = (function () {
   var pigX = START_X, targetX = START_X;
   var fat = 0, targetFat = 0;  // 0 til 1
   var golden = false, walking = false, onArrive = null;
+  var skin = null, ACC = {};
+  // tilbehør i grisens billedkoordinater (215 x 124): midtpunkt x, y og bredde
+  var ACC_POS = {
+    sunglasses: { x: 184, y: 36, w: 50, back: false },
+    chain:      { x: 150, y: 66, w: 30, h: 40, back: false },
+    hat:        { x: 172, y: 6,  w: 84, back: false },
+    cap:        { x: 176, y: 10, w: 60, back: false },
+    skateboard: { x: 108, y: 128, w: 230, back: true },
+    guitar:     { x: 86,  y: 2, w: 92, back: false },
+    helmet:     { x: 180, y: 38, w: 84, back: false },
+    crown:      { x: 170, y: 4,  w: 46, back: false },
+    cape:       { x: 96,  y: 26, w: 118, back: false }
+  };
   var speed = 1, camX = 0, shake = 0, dust = [];
   var IMG = {};
   var ending = null;
@@ -448,6 +461,11 @@ window.KrollionScene = (function () {
     mctx.globalAlpha = 0.22 * ga; mctx.fillStyle = C.ink;
     mctx.fillRect(Math.round(x - w * 0.4), Math.round(feetY - 2), Math.round(w * 0.8), 4);
     mctx.globalAlpha = ga;
+    var sx = w / img.width, sy = h / img.height, ox = Math.round(x - w / 2), oy = Math.round(feetY - h);
+    var lift = skin && skin.acc && skin.acc.indexOf("skateboard") >= 0 ? Math.round(14 * sy) : 0;
+    oy -= lift;
+    if (skin && skin.acc) drawAcc(skin.acc, true, ox, oy, sx, sy, t);
+    if (skin && skin.tint && !golden) img = tinted(img, skin.tint);
     if (golden) {
       if (!img._gold) {
         var g = document.createElement("canvas"); g.width = img.width; g.height = img.height;
@@ -457,7 +475,52 @@ window.KrollionScene = (function () {
       }
       img = img._gold;
     }
-    mctx.drawImage(img, Math.round(x - w / 2), Math.round(feetY - h), w, h);
+    mctx.drawImage(img, ox, oy, w, h);
+    if (skin && skin.acc) drawAcc(skin.acc, false, ox, oy, sx, sy, t);
+  }
+
+  function drawAcc(list, back, ox, oy, sx, sy, t) {
+    list.forEach(function (k) {
+      var p = ACC_POS[k], im = ACC[k];
+      if (!p || !im || p.back !== back) return;
+      var w = p.w * sx, h = (p.h || p.w * im.height / im.width) * sy;
+      var bob = k === "skateboard" ? 0 : (walking ? Math.round(Math.sin(t / 60)) : 0);
+      mctx.drawImage(im, Math.round(ox + p.x * sx - w / 2), Math.round(oy + p.y * sy - h / 2 + bob), Math.round(w), Math.round(h));
+    });
+  }
+
+  // farvede udgaver af grisen gemmes pr. billede
+  function tinted(img, kind) {
+    var k = "_t_" + kind;
+    if (img[k]) return img[k];
+    var g = document.createElement("canvas"); g.width = img.width; g.height = img.height;
+    var c = g.getContext("2d"); c.drawImage(img, 0, 0);
+    c.globalCompositeOperation = "source-atop";
+    if (kind === "boar") { c.globalCompositeOperation = "multiply"; c.fillStyle = "#b07a52"; c.fillRect(0, 0, g.width, g.height); c.globalCompositeOperation = "destination-in"; c.drawImage(img, 0, 0); }
+    else if (kind === "gold") { c.globalAlpha = 0.62; c.fillStyle = "#e0a92a"; c.fillRect(0, 0, g.width, g.height); c.globalAlpha = 0.3; c.fillStyle = "#fff3b0"; c.fillRect(0, 0, g.width, g.height * 0.35); }
+    else if (kind === "mud") {
+      c.fillStyle = "#5b3a1f"; var seed = 7;
+      function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+      for (var i = 0; i < 26; i++) { c.globalAlpha = 0.55 + rnd() * 0.35; c.beginPath(); c.ellipse(rnd() * g.width, g.height * (0.35 + rnd() * 0.65), 5 + rnd() * 13, 3 + rnd() * 8, 0, 0, 7); c.fill(); }
+    }
+    if (kind === "boar") {
+      c.globalCompositeOperation = "source-over"; c.fillStyle = "#f4ead2";
+      c.beginPath(); c.moveTo(196, 58); c.lineTo(206, 46); c.lineTo(201, 60); c.fill();
+    }
+    img[k] = g; return g;
+  }
+  // tegner en gris med et skin på et andet lærred (bruges i skin-vælgeren)
+  function preview(sk, cv) {
+    var keep = mctx, ks = skin, kf = fat, kg = golden, kw = walking;
+    setSkin(sk); fat = 0.9; golden = false; walking = false;
+    mctx = cv.getContext("2d"); mctx.clearRect(0, 0, cv.width, cv.height);
+    var img = IMG.pig0 || pigFrame(0);
+    drawPig(cv.width / 2, cv.height - 6, 0, cv.height - 10);
+    mctx = keep; skin = ks; fat = kf; golden = kg; walking = kw;
+  }
+  function setSkin(s) {
+    skin = s;
+    (s && s.acc || []).forEach(function (k) { if (!ACC[k]) loadImg("assets/skins/" + k + ".png", function (i) { ACC[k] = i; }); });
   }
 
   // Støv bag grisen, når den løber hurtigt
@@ -704,5 +767,5 @@ window.KrollionScene = (function () {
   function areaFor(points) { return BIOMES[biomeIndex(START_X + points * PX_PER_POINT)].name; }
   function setGolden(on) { golden = !!on; }
 
-  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, BIOMES: BIOMES };
+  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
 })();

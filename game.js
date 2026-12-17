@@ -67,6 +67,9 @@
         info(b.textContent, go === "howto" ? howtoHtml() : '<p>Kommer snart.</p>');
       };
     });
+    KrollionSkins.visit();
+    KrollionScene.setSkin(KrollionSkins.current());
+    document.getElementById("skins-btn").onclick = openSkins;
     document.getElementById("stats-btn").onclick = function () { info("Mine tal", statsHtml()); };
     document.getElementById("settings-btn").onclick = openSettings;
     KrollionSettings.apply();
@@ -104,6 +107,23 @@
     if (so) so.onclick = function () { KrollionAuth.signOut().then(openSettings); };
   }
 
+  function openSkins() {
+    var st = KrollionSkins.streak(), cur = KrollionSkins.current();
+    var html = '<p class="skin-streak"><b>' + st.count + '</b> dage i træk. Bedste: ' + st.best + '.</p><div class="skin-grid">' +
+      KrollionSkins.LIST.map(function (sk) {
+        var open = KrollionSkins.unlocked(sk);
+        return '<button class="skin' + (sk.id === cur.id ? ' on' : '') + (open ? '' : ' locked') + '" data-skin="' + sk.id + '"' + (open ? '' : ' disabled') + '>' +
+          '<canvas class="skin-pic" width="150" height="96" data-pic="' + sk.id + '"></canvas><b>' + esc(sk.name) + '</b><small>' + (open ? esc(sk.desc) : sk.days + ' dage i træk') + '</small></button>';
+      }).join('') + '</div>';
+    info("Skins", html);
+    var drawPics = function () { modal.querySelectorAll("canvas[data-pic]").forEach(function (cv) {
+      KrollionScene.preview(KrollionSkins.LIST.filter(function (x) { return x.id === cv.dataset.pic; })[0], cv);
+    }); };
+    drawPics(); setTimeout(drawPics, 400);
+    modal.querySelectorAll(".skin[data-skin]").forEach(function (b) {
+      b.onclick = function () { KrollionScene.setSkin(KrollionSkins.choose(b.dataset.skin)); openSkins(); };
+    });
+  }
   function info(title, body) {
     modal.innerHTML = '<div class="card"><h2 style="margin-top:0">' + esc(title) + '</h2>' + body +
       '<div class="row"><button class="btn ghost" id="close">Luk</button></div></div>';
