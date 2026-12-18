@@ -182,13 +182,15 @@
       head = '<p class="acct-status off">Ikke forbundet. Forbind med Google for at gemme dine tal og dit køb på tværs af enheder.</p>' +
         (A && A.ready ? '<button class="btn pink wide" id="acct-in">Forbind med Google</button>' : '');
     }
-    modal.innerHTML = '<div class="card acct"><h2 style="margin-top:0">Min konto</h2>' + head + accountStats() +
+    var lic = localStorage.getItem("krollion-license");
+    modal.innerHTML = '<div class="card acct"><h2 style="margin-top:0">Min konto</h2>' + head + accountStats() + (lic ? licenseBox(lic) : '') +
       '<div class="row">' + (u ? '<button class="btn ghost" id="acct-out">Log ud</button>' : '') + '<button class="btn ghost" id="close">Luk</button></div></div>';
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
     var bi = document.getElementById("acct-in"), bo = document.getElementById("acct-out");
     if (bi) bi.onclick = function () { A.signIn(); };
     if (bo) bo.onclick = function () { A.signOut().then(openAccount); };
+    wireLicense();
   }
   if (window.KrollionAuth) KrollionAuth.onChange(function (u) {
     var sub = document.getElementById("account-sub");
@@ -360,6 +362,47 @@
     } catch (e) { return null; }
   }
   function hasUnlimited() { return store("krollion-unlimited") === true; }
+
+  // ---------- Unlimited-licens: en kode fra serveren, der kan gemmes som link eller på en Google-konto ----------
+  function licenseCall(body) {
+    var cfg = window.KROLLION_CONFIG || {};
+    if (!cfg.SUPABASE_URL) return Promise.resolve({});
+    var tok = window.KrollionAuth && KrollionAuth.user() ? KrollionAuth.token() : Promise.resolve(null);
+    return tok.then(function (t) {
+      return fetch(cfg.SUPABASE_URL + "/functions/v1/verify-purchase", { method: "POST",
+        headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + (t || cfg.SUPABASE_KEY), "Content-Type": "application/json" },
+        body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+    }).catch(function () { return {}; });
+  }
+  function licenseLink(code) { return location.origin + "/?k=" + code; }
+  function gotLicense(code) { store("krollion-unlimited", true); localStorage.setItem("krollion-license", code); }
+  function licenseBox(code) {
+    var u = window.KrollionAuth && KrollionAuth.user();
+    return '<div class="lic"><p class="small">Dit Unlimited-link. Gem det, så kan du låse Unlimited op på enhver enhed uden login:</p>' +
+      '<div class="row"><input class="answer" id="lic-link" readonly value="' + esc(licenseLink(code)) + '"><button class="btn" id="lic-copy">Kopiér</button></div>' +
+      (navigator.share ? '<button class="btn wide" id="lic-share">Gem link i Noter eller send til dig selv</button>' : '') +
+      (u ? '<p class="acct-status on">' + CHECK + 'Gemt på din Google-konto</p>'
+         : '<button class="btn pink wide" id="lic-google">Gem på min Google-konto</button>') + '</div>';
+  }
+  function wireLicense() {
+    var c = document.getElementById("lic-copy"), g = document.getElementById("lic-google"), f = document.getElementById("lic-link");
+    if (c) c.onclick = function () { f.select(); (navigator.clipboard ? navigator.clipboard.writeText(f.value) : Promise.resolve(document.execCommand("copy"))).then(function () { c.textContent = "Kopieret"; }); };
+    if (g) g.onclick = function () { KrollionAuth.signIn(); };
+    var sh = document.getElementById("lic-share");
+    if (sh) sh.onclick = function () { navigator.share({ title: "Krøllion Unlimited", text: "Mit Krøllion Unlimited-link", url: f.value }).catch(function () {}); };
+  }
+  function showLicense(code, title) {
+    modal.innerHTML = '<div class="card"><h2 style="margin-top:0">' + esc(title) + '</h2>' + licenseBox(code) +
+      '<div class="row"><button class="btn ghost" id="close">Spil Unlimited</button></div></div>';
+    modal.hidden = false; wireLicense();
+    document.getElementById("close").onclick = function () { modal.hidden = true; playUnlimited(); };
+  }
+  // logget ind: knyt en gemt kode til kontoen, eller hent kontoens kode på en ny enhed
+  if (window.KrollionAuth) KrollionAuth.onChange(function (u) {
+    if (!u) return;
+    var mine = localStorage.getItem("krollion-license");
+    licenseCall(mine ? { code: mine } : {}).then(function (r) { if (r && r.code && (r.valid !== false)) gotLicense(r.code); });
+  });
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
@@ -904,10 +947,27 @@
   KrollionScene.init();
   // tilbage fra Stripe: ?paid=unlimited eller ?paid=rerun
   (function () {
-    var q = new URLSearchParams(location.search), paid = q.get("paid");
+    var q = new URLSearchParams(location.search), paid = q.get("paid"), k = q.get("k");
+    if (k) {   // åbnet fra et gemt Unlimited-link
+      history.replaceState(null, "", location.pathname);
+      showStart();
+      licenseCall({ code: k }).then(function (r) {
+        if (r && r.valid) { gotLicense(r.code); showLicense(r.code, "Unlimited er låst op"); }
+        else info("Linket virker ikke", "<p>Koden findes ikke. Tjek at hele linket er kopieret med.</p>");
+      });
+      return;
+    }
     if (!paid || !q.get("cs")) return showStart();
     history.replaceState(null, "", location.pathname);
-    if (paid === "unlimited") { store("krollion-unlimited", true); return playUnlimited(); }
+    if (paid === "unlimited") {
+      store("krollion-unlimited", true);
+      showStart();
+      licenseCall({ cs: q.get("cs") }).then(function (r) {
+        if (r && r.code) { gotLicense(r.code); showLicense(r.code, "Tak for købet"); }
+        else playUnlimited();
+      });
+      return;
+    }
     if (paid === "rerun") { var d = dayNumber(); return startRound(dailySet(d), "daily", d); }
     showStart();
   })();
