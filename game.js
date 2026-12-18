@@ -537,6 +537,7 @@
       // Enter igen på samme tekst bekræfter forslaget
       if (pending && norm(guess) === pending.input) { finishQuestion(pending.ans.name); return; }
       if (judge(q, guess)) { finishQuestion(guess); return; }
+      if (window.KrollionRot && KrollionRot.check(guess)) { input.value = ""; input.focus(); return; }
       var near = suggest(q, guess);
       if (near && !KrollionSettings.get("corrections")) { finishQuestion(near.name); return; }
       if (near) {

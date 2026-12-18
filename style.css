@@ -690,3 +690,125 @@ body.colorblind .results .tl.t3, body.colorblind .results .tl.t4, body.colorblin
 .lic { margin: 12px 0; }
 .lic .row { display: flex; gap: 8px; }
 .lic input { flex: 1; min-width: 0; font-size: 13px; }
+
+/* ---------- brainrot-påskeæg (brainrot.js): mellemsekvenser over alt andet ---------- */
+.rot { position: fixed; inset: 0; z-index: 9000; overflow: hidden; cursor: pointer; background: #111; display: flex; align-items: center; justify-content: center; }
+.rot-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.rot-skip { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: #fff; opacity: .55; letter-spacing: 1px; }
+.rot-pigwrap { position: relative; width: min(46vw, 340px); }
+.rot-pig { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.rot-flip { transform: scaleX(-1); }
+.rot-shades { position: absolute; left: 68%; top: 22%; width: 26%; height: auto; }
+.rot-text { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-weight: 900; font-size: clamp(44px, 11vw, 120px); line-height: 1; letter-spacing: 2px;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 5px 0 #000, 0 0 18px rgba(0,0,0,.6); pointer-events: none; }
+.rot-top { top: 9vh; }
+.rot-slam { top: 12vh; animation: rot-slam .35s cubic-bezier(.2,1.6,.4,1) both; }
+.rot-late { animation-delay: 1.2s; }
+.rot-late2 { animation-delay: 2s; }
+@keyframes rot-slam { from { transform: scale(3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.rot-late.rot-top { animation: rot-fade .3s 1.2s both; }
+@keyframes rot-fade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* 1 mogger */
+.rot-mogger { background: #000; }
+.rot-mogger .rot-pigwrap { animation: rot-turn 1.6s ease-in-out both, rot-dark 2s ease-in both; }
+@keyframes rot-turn { 0% { transform: scaleX(-1); } 40% { transform: scaleX(-1); } 100% { transform: scaleX(1) scale(1.25); } }
+@keyframes rot-dark { from { filter: none; } to { filter: contrast(1.8) brightness(.55) saturate(.6); } }
+.rot-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,.95) 75%); animation: rot-fade .8s both; pointer-events: none; }
+.rot-fly { top: auto; bottom: 30vh; color: #f4e36b; animation: rot-fly 2.2s 1.5s ease-out both; }
+@keyframes rot-fly { 0% { opacity: 0; transform: translateY(80px) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 1; transform: translateY(-34vh) scale(1); } }
+.rot-mogger.rot { animation: rot-flash 3s both; }
+@keyframes rot-flash { 0%, 49% { background: #000; } 50% { background: #555; } 56%, 100% { background: #000; } }
+
+/* 2 aura */
+.rot-aura { background: #14081f; }
+.rot-ring { position: absolute; width: min(80vw, 560px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(190,120,255,.85) 0%, rgba(120,60,255,.35) 40%, transparent 68%); animation: rot-pulse .7s ease-in-out infinite alternate; }
+@keyframes rot-pulse { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.1); opacity: 1; } }
+.rot-aura .rot-pig { filter: drop-shadow(0 0 10px #c9a0ff) drop-shadow(0 0 22px #8a4dff); }
+.rot-sparks { position: absolute; inset: 0; }
+.rot-spark { position: absolute; top: 52%; width: 6px; height: 6px; background: #f6e8ff; box-shadow: 0 0 8px #c9a0ff; animation: rot-burst 1s ease-out infinite both; }
+.rot-spark { left: 50% !important; }
+@keyframes rot-burst { from { transform: translate(0,0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.rot-count { color: #e3c8ff; display: inline-block; min-width: 4.2ch; text-align: left; }
+
+/* 3 sigma */
+.rot-sigma { background: #2b2b2b; }
+.rot-sigma .rot-stage { filter: grayscale(1) contrast(1.2); }
+.rot-sigma .rot-shades { animation: rot-shades 0.9s cubic-bezier(.5,0,.8,.6) both; }
+@keyframes rot-shades { from { transform: translateY(-70vh); } 85% { transform: translateY(4px); } to { transform: none; } }
+.rot-walk { animation: rot-away 3.3s 1.5s cubic-bezier(.4,0,.9,1) both; }
+@keyframes rot-away { from { transform: none; } to { transform: translate(26vw, -14vh) scale(.18); opacity: .7; } }
+.rot-sigma .rot-text { top: auto; bottom: 12vh; letter-spacing: 12px; }
+
+/* 4 rizz */
+.rot-rizz { background: #ff8fc8; }
+.rot-rizz .rot-pigwrap { animation: rot-tilt 1.2s .3s ease-in-out both; transform-origin: 70% 90%; }
+@keyframes rot-tilt { 0% { transform: none; } 40%, 100% { transform: rotate(-9deg); } }
+.rot-lid { position: absolute; left: 77%; top: 27%; width: 8%; height: 0; background: #b85f6a; border-radius: 0 0 50% 50%; animation: rot-wink 2.4s .7s both; }
+@keyframes rot-wink { 0%, 100% { height: 0; } 8%, 30% { height: 9%; } 38% { height: 0; } }
+.rot-crush { position: absolute; right: 5vw; bottom: 14vh; width: min(26vw, 170px); }
+.rot-crush .rot-pig { animation: rot-blush 1s 1.6s both; }
+@keyframes rot-blush { to { filter: sepia(.5) saturate(2.4) hue-rotate(-30deg) brightness(1.05); } }
+.rot-cheek { position: absolute; left: 13%; top: 44%; width: 14%; height: 9%; border-radius: 50%; background: #e0203c; opacity: 0; animation: rot-fade .6s 1.7s both; }
+.rot-hearts { position: absolute; inset: 0; }
+.rot-heart { position: absolute; bottom: -60px; width: calc(34px * var(--s)); animation: rot-float 2.6s ease-in both; }
+.rot-heart svg { display: block; width: 100%; height: auto; }
+@keyframes rot-float { from { transform: translateY(0) rotate(-10deg); opacity: 1; } to { transform: translateY(-110vh) rotate(14deg); opacity: .8; } }
+
+/* 5 gyatt */
+.rot-gyatt { background: #f39a2b; }
+.rot-cam { animation: rot-zoom 2.6s 1.1s both; }
+@keyframes rot-zoom { 0% { transform: scale(1); } 6% { transform: scale(1.9) translate(-12px, 8px); } 10% { transform: scale(1.9) translate(14px, -10px); } 14% { transform: scale(1.9) translate(-10px, -6px); } 18% { transform: scale(1.9) translate(8px, 10px); } 22%, 100% { transform: scale(1.9); } }
+.rot-gyatt .rot-pigwrap { animation: rot-jump 1.15s cubic-bezier(.3,0,.7,1) both; transform-origin: 50% 100%; }
+@keyframes rot-jump { 0% { transform: none; } 12% { transform: scale(1.1, .85); } 50% { transform: translateY(-28vh) rotate(-8deg); } 92% { transform: translateY(0); } 96% { transform: scale(1.2, .8); } 100% { transform: none; } }
+.rot-gyatt .rot-text { top: auto; bottom: 10vh; }
+
+/* 6 skibidi */
+.rot-skibidi { animation: rot-disco 1s steps(1) infinite; }
+@keyframes rot-disco { 0% { background: #ff2e88; } 25% { background: #2ee6ff; } 50% { background: #ffe02e; } 75% { background: #7a2eff; } }
+.rot-skibidi .rot-pigwrap { animation: rot-dance .5s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes rot-dance { 0% { transform: translateY(0) rotate(-12deg); } 25% { transform: translateY(-40px) rotate(0); } 50% { transform: translateY(0) rotate(12deg) scaleX(-1); } 75% { transform: translateY(-40px) rotate(0) scaleX(-1); } 100% { transform: translateY(0) rotate(-12deg); } }
+
+/* 7 seks syv */
+.rot-sixseven { background: #1b1f3a; }
+.rot-sixseven .rot-pigwrap { transition: transform .18s ease-out; transform-origin: 50% 90%; }
+.rot-num { position: absolute; top: 18vh; font-size: clamp(120px, 30vw, 300px); font-weight: 900; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 0 8px 0 #000; opacity: .12; transition: opacity .08s, transform .08s; }
+.rot-six { left: 6vw; }
+.rot-seven { right: 6vw; }
+.is-six .rot-six, .is-seven .rot-seven { opacity: 1; transform: scale(1.12); }
+
+/* 8 npc */
+.rot-npc { background: #8c8c8c; }
+.rot-pace { animation: rot-pace 2.2s linear infinite; }
+@keyframes rot-pace { 0% { transform: translateX(-26vw) scaleX(1); } 49.9% { transform: translateX(26vw) scaleX(1); } 50% { transform: translateX(26vw) scaleX(-1); } 99.9% { transform: translateX(-26vw) scaleX(-1); } 100% { transform: translateX(-26vw) scaleX(1); } }
+.rot-npc .rot-pig { filter: saturate(.3); }
+.rot-flat { top: 14vh; font-size: clamp(30px, 6vw, 56px); font-weight: 400; letter-spacing: 6px; color: #ececec; -webkit-text-stroke: 0; text-shadow: none; }
+
+/* 9 fanum */
+.rot-fanum { background: #233a2a; }
+.rot-row { position: relative; display: flex; align-items: flex-end; gap: 2vw; }
+.rot-apple { width: min(16vw, 110px); height: auto; margin-bottom: 4px; }
+.rot-bitemark { transform: translateX(40px); transition: transform .08s; }
+.rot-bitemark.on { transform: none; }
+.rot-hand { position: absolute; right: -2vw; bottom: 20px; width: min(26vw, 180px); height: auto; animation: rot-grab 2.4s .9s ease-in-out both; }
+@keyframes rot-grab { 0% { transform: translate(70vw, -30vh) rotate(-20deg); } 40% { transform: translate(calc(min(6vw, 40px)), 0) rotate(0); } 50% { transform: translate(calc(min(6vw, 40px)), 0) rotate(-6deg); } 100% { transform: translate(70vw, -30vh) rotate(-20deg); } }
+.rot-fanum .rot-pigwrap { animation: rot-shock .3s 2s 3 both; }
+@keyframes rot-shock { 0%, 100% { transform: none; } 50% { transform: translateX(-8px) rotate(-3deg); } }
+.rot-fanum .rot-text { color: #ffd84a; }
+
+/* 10 cooked */
+.rot-cooked { background: #1c0f09; }
+.rot-grill { position: relative; width: min(70vw, 460px); margin-top: 12vh; }
+.rot-grill > svg { display: block; width: 100%; height: auto; }
+.rot-lying { position: absolute; left: 50%; top: 0; width: 64%; transform: translate(-50%, -44%) scaleY(-1); }
+.rot-lying .rot-pig { animation: rot-roast 4s both; }
+@keyframes rot-roast { to { filter: sepia(.6) saturate(1.6) brightness(.8) hue-rotate(-12deg); } }
+.rot-lying .rot-shades { transform: scaleY(-1); }
+.rot-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: rot-flicker .26s ease-in-out infinite alternate; }
+@keyframes rot-flicker { from { transform: scaleY(.8) skewX(-4deg); } to { transform: scaleY(1.15) skewX(4deg); } }
+.rot-smoke { position: absolute; inset: 0; pointer-events: none; }
+.rot-puff { position: absolute; top: 45%; width: 40px; height: 40px; border-radius: 50%; background: rgba(200,200,200,.25); animation: rot-puff 1.8s ease-out infinite both; }
+@keyframes rot-puff { from { transform: translateY(0) scale(.5); opacity: .8; } to { transform: translateY(-40vh) scale(2.4); opacity: 0; } }
+.rot-cooked .rot-text { color: #ffcf9a; text-transform: none; }
+
+.rot-low .rot-ring { animation: none; }

@@ -172,7 +172,26 @@ window.KrollionSound = (function () {
     rise: function (n) { var f = 330 * Math.pow(1.335, n); tone(f, 0.12, "square", 0.12); tone(f * 1.5, 0.1, "triangle", 0.06, 0.04); },
     tickle: function (n) { tone(500 + n * 90, 0.025, "triangle", 0.04); },
     // Krøllion-øjeblikket: lang stigende sus og et dybt brag
-    krollion: function () { noise(1.4, 0.12, 0, 300, 7000); tone(60, 1.4, "sawtooth", 0.08, 0, 220); tone(45, 0.5, "sine", 0.4, 1.45, 30); noise(0.3, 0.3, 1.45, 900, 120); }
+    krollion: function () { noise(1.4, 0.12, 0, 300, 7000); tone(60, 1.4, "sawtooth", 0.08, 0, 220); tone(45, 0.5, "sine", 0.4, 1.45, 30); noise(0.3, 0.3, 1.45, 900, 120); },
+    // brainrot-mellemsekvenser (brainrot.js)
+    boom: function () { tone(70, 0.9, "sine", 0.55, 0, 28); tone(140, 0.25, "triangle", 0.2, 0, 50); noise(0.35, 0.35, 0, 700, 90); },
+    drop: function () { noise(0.9, 0.1, 0, 400, 5000); tone(55, 1.6, "sine", 0.6, 0.9, 32); tone(110, 1.2, "sawtooth", 0.12, 0.9, 50); noise(0.4, 0.3, 0.9, 900, 100); },
+    sparkle: function () { [1568, 2093, 2637].forEach(function (f, i) { tone(f * (0.95 + Math.random() * 0.1), 0.12, "triangle", 0.06, i * 0.05); }); },
+    // et kort beat på 3 sekunder: stortromme, hihat og en bas med en lille melodi
+    beat: function () {
+      var spb = 0.25, bass = [55, 55, 82, 55, 73, 55, 82, 98];
+      for (var i = 0; i < 12; i++) {
+        var t = i * spb;
+        tone(150, 0.18, "sine", 0.5, t, 40);
+        noise(0.04, 0.08, t + spb / 2, 7000, 9000);
+        if (i % 4 === 2) noise(0.12, 0.2, t, 1800, 900);
+        tone(bass[i % 8] * 2, 0.2, "square", 0.08, t);
+        if (i % 2 === 0) tone(bass[(i + 3) % 8] * 8, 0.1, "square", 0.05, t + spb / 2);
+      }
+    },
+    bleep: function (hi) { tone(hi ? 1320 : 880, 0.14, "square", 0.12); },
+    sizzle: function () { for (var i = 0; i < 6; i++) noise(0.7, 0.07, i * 0.5, 5000 + Math.random() * 2000, 3000); },
+    npc: function () { grunt(0, 78, 0.28); }
   };
 
   return {
