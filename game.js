@@ -659,7 +659,10 @@
     document.addEventListener("keydown", skipKey);
     skipBtn.onclick = function () { KrollionScene.skipEnd(); };
     KrollionScene.endRun(function () {
-      document.removeEventListener("keydown", skipKey); SND.play("weigh"); if (r.mode === "daily") showVerdict(r); else showResult(r); });
+      document.removeEventListener("keydown", skipKey); SND.play("weigh"); if (r.mode === "daily") showVerdict(r); else showResult(r);
+      // når slagtesedlen er landet, ruller kameraet tilbage til stalden, hvor en ny gris venter
+      setTimeout(function () { KrollionScene.goHome(); }, 1800);
+    });
   }
 
   // ---------- slagtesedlen: vægt, placering og valget mellem en ny tur og Videre ----------

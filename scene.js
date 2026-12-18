@@ -806,10 +806,30 @@ window.KrollionScene = (function () {
 
   // ---------- løkke ----------
 
+  // ---------- tilbage til stalden: kameraet ruller hele banen tilbage, og en ny pattegris står klar ----------
+  var homing = null;
+  function goHome(done) {
+    ending = null; walking = false; onArrive = null;
+    homing = { t: 0, from: camX, dur: 2600 + Math.min(2400, camX * 1.2), done: done };
+    snd("whoosh");
+  }
+  function homeStep(dt) {
+    var h = homing; h.t += dt;
+    var k = Math.min(1, h.t / h.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camX = h.from * (1 - e);
+    if (k >= 1) {
+      homing = null; camX = 0;
+      pigX = targetX = START_X; fat = targetFat = 0; golden = false;
+      poke = 1; say("Øf!", 1400); snd("oink");
+      if (h.done) h.done();
+    }
+  }
+
   var last = 0;
   function loop(t) {
     var dt = Math.min(50, t - last || 16); last = t;
-    if (!ending) {
+    if (homing) homeStep(dt);
+    else if (!ending) {
       if (pigX < targetX) {
         walking = true;
         pigX = Math.min(targetX, pigX + dt * 0.08 * speed);
@@ -847,7 +867,7 @@ window.KrollionScene = (function () {
     var feet = groundY() * SCALE + 6;
     drawDust(feet, dt);
     if (ending) drawEnding(t, dt);
-    else drawPig((pigX - cx) * SCALE, feet, t);
+    else if (!homing) drawPig((pigX - cx) * SCALE, feet, t);
     poke = poke ? (poke + dt > 420 ? 0 : poke + dt) : 0;
     headShake = headShake ? (headShake + dt > 700 ? 0 : headShake + dt) : 0;
     drawWeather(dt, t);
@@ -951,7 +971,7 @@ window.KrollionScene = (function () {
   }
   function say(text, ms) { bubble = { text: text, until: performance.now() + (ms || 1200) }; }
 
-  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, skipEnd: skipEnd, hitPig: hitPig, say: say,
+  return { init: init, walkTo: walkTo, jumpTo: jumpTo, endRun: endRun, skipEnd: skipEnd, goHome: goHome, hitPig: hitPig, say: say,
     poke: function () { poke = 1; }, shakeHead: function () { headShake = 1; },
     setExtras: function (o) { for (var k in o) extras[k] = o[k]; }, setLowPower: function (v) { lowPower = v; }, areaFor: areaFor, setGolden: setGolden, setSkin: setSkin, preview: preview, BIOMES: BIOMES };
 })();

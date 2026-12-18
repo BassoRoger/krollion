@@ -119,6 +119,7 @@ window.KrollionSound = (function () {
     oink: function () { if (!sample("assets/oink.mp3", 1.6)) { grunt(0, 125, 0.2); grunt(0.24, 105, 0.3); } },
     // vægten vises
     weigh: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.12, i * 0.12); }); },
+    whoosh: function () { noise(1.6, 0.12, 0, 300, 2400); noise(1.2, 0.08, 0.6, 2400, 400); },
     click: function () { tone(900, 0.03, "square", 0.05); },
     // vægtskalen: nålen kører, og hvert niveau den passerer, giver en højere tone
     rise: function (n) { var f = 330 * Math.pow(1.335, n); tone(f, 0.12, "square", 0.12); tone(f * 1.5, 0.1, "triangle", 0.06, 0.04); },
