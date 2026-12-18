@@ -32,11 +32,17 @@ window.KrollionRot = (function () {
     if (d.getMonth() === 11 && d.getDate() <= 26) return "assets/skins/jul_" + frame + ".png";
     return "assets/pig_walk_" + frame + ".png";
   }
+  // øjets placering i % af grisebilledet (måles fra pixelbillederne)
+  function eyeVars() {
+    var jul = pigSrc(0).indexOf("jul_") >= 0;
+    return 'style="--ex:' + (jul ? 82 : 82.3) + '%;--ey:' + (jul ? 33.7 : 31) + '%"';
+  }
   function pigImg(cls) {
     return '<img class="rot-pig ' + (cls || "") + '" src="' + pigSrc(0) + '" alt="" onerror="this.onerror=null;this.src=\'assets/pig_walk_0.png\'">';
   }
 
   var SHADES = '<svg class="rot-shades" viewBox="0 0 60 20"><path d="M2 3h56v3h-2l-3 10c-1 3-3 4-6 4h-8c-3 0-5-2-6-5l-1-4h-4l-1 4c-1 3-3 5-6 5H7c-3 0-5-1-6-4L0 6H2z" fill="#0b0b0b"/><path d="M7 7h12M39 7h12" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></svg>';
+  var LID = '<svg class="rot-lid" viewBox="0 0 12 8"><ellipse cx="6" cy="4" rx="6" ry="4" fill="#eaa99f"/><path d="M1.6 3.2Q6 7.2 10.4 3.2" stroke="#2a1214" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
   var HEART = '<svg viewBox="0 0 32 29"><path d="M16 29C7 21 0 15 0 8 0 3 4 0 8.5 0 12 0 14.5 2 16 4.5 17.5 2 20 0 23.5 0 28 0 32 3 32 8c0 7-7 13-16 21z" fill="#e8174d"/></svg>';
 
   var el = null, timers = [], raf = 0, endAt = 0, shownAt = 0;
@@ -88,14 +94,14 @@ window.KrollionRot = (function () {
       snd("sparkle"); every(function () { snd("sparkle"); }, 380);
     }],
     sigma: [4800, function (s) {
-      s.innerHTML = '<div class="rot-walk"><div class="rot-pigwrap">' + pigImg() + SHADES + '</div></div><div class="rot-text rot-slam rot-late">SIGMA</div>';
+      s.innerHTML = '<div class="rot-walk"><div class="rot-pigwrap" ' + eyeVars() + '>' + pigImg() + SHADES + '</div></div><div class="rot-text rot-slam rot-late">SIGMA</div>';
       later(function () { snd("clunk"); }, 900);
       later(function () { snd("boom"); }, 1300);
       var img = s.querySelector(".rot-pig"), f = 0;
       later(function () { every(function () { f = (f + 1) % 4; img.src = pigSrc(f); }, 260); }, 1500);
     }],
     rizz: [4300, function (s) {
-      s.innerHTML = '<div class="rot-hearts"></div><div class="rot-pigwrap">' + pigImg() + '<i class="rot-lid"></i></div>' +
+      s.innerHTML = '<div class="rot-hearts"></div><div class="rot-pigwrap" ' + eyeVars() + '>' + pigImg() + LID + '</div>' +
         '<div class="rot-crush">' + pigImg("rot-flip") + '<i class="rot-cheek"></i></div><div class="rot-text rot-top rot-late">RIZZ</div>';
       var h = s.querySelector(".rot-hearts");
       for (var i = 0; i < n(18); i++) {
