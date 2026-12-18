@@ -321,7 +321,18 @@
       headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + cfg.SUPABASE_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ q: q.q, a: name }) }).catch(function () {});
   }
-  function tierOf(ans, q) { return q ? tierFor(livePct(q, ans), liveTop(q, ans)) : tierFor(ans.pct, ans.top); }
+  // Niveauet afgøres af, hvor stor en del af spillerne der svarer noget mere almindeligt end dig.
+  // Under 50 % er Regnorm, under 80 % Pattegris, under 93 % Sjælden, resten Guldgris.
+  var CUM = [50, 80, 93];
+  function tierOf(ans, q) {
+    var top = q ? liveTop(q, ans) : ans.top;
+    if (top) return TIERS[TIERS.length - 1];
+    if (!q || !q.answers) return tierFor(ans.pct, false);
+    var p = livePct(q, ans), above = 0;
+    q.answers.forEach(function (a) { if (a !== ans) { var x = livePct(q, a); if (x > p) above += x; } });
+    for (var i = 0; i < CUM.length; i++) if (above < CUM[i]) return TIERS[i];
+    return TIERS[TIERS.length - 2];
+  }
   function tierByName(name) { for (var i = 0; i < TIERS.length; i++) if (TIERS[i].name === name) return i; return -1; }
 
   function dayNumber() {
@@ -886,10 +897,11 @@
       '<div class="ad mrec" aria-label="Annonce">Annonce 300 × 250</div>' +
       '<div class="results">' + r.picks.map(function (p) {
         var raw = RAW_BY_Q[p.q];
-        var top = raw ? parseQuestion(raw).answers.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10) : [];
+        var pq = raw ? parseQuestion(raw) : null;
+        var top = pq ? pq.answers.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10) : [];
         return '<details><summary><span class="q">' + esc(p.q) + '</span><span class="pts">+' + kg(p.pts) + ' kg</span></summary>' +
           '<p class="top-h">De 10 sjældneste svar</p><ul class="rare">' + top.map(function (a) {
-            var ti = TIERS.indexOf(tierOf(a));
+            var ti = TIERS.indexOf(tierOf(a, pq));
             return '<li' + (p.name === a.name ? ' class="mine"' : '') + '><span>' + esc(a.name) + '</span><span class="tl t' + (ti + 1) + '">' + TIERS[ti].name + '</span></li>';
           }).join("") + '</ul></details>';
       }).join("") + '</div>' +
