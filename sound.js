@@ -51,6 +51,53 @@ window.KrollionSound = (function () {
     noise(dur * 0.8, 0.06, delay, 900, 500);
   }
 
+  // ---------- julemusik: "Glade jul" (Stille Nacht, Franz Gruber 1818, fri af ophavsret) som stille spilledåse ----------
+  // Melodien i ottendedele (6/8). Toner som MIDI-numre, 0 er pause.
+  var MEL = [[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],
+    [69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],
+    [74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12],[0,6]];
+  // basnoter på hvert taktslag (6 ottendedele): C, G og F
+  var BASS = [48,48,48,48,43,43,48,48,53,48,53,48,43,48,48,48];
+  var EIGHTH = 0.36, musicOn = false, musicWant = false, nextT = 0, idx = 0, pos = 0, timer = null;
+  function mfreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function bell(freq, t, vol, dur) {
+    var c = ac, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.value = freq; o2.type = "sine"; o2.frequency.value = freq * 3.01;
+    var g2 = c.createGain(); g2.gain.value = 0.18;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicBus);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+  var musicBus = null;
+  function schedule() {
+    if (!ac || !musicOn) return;
+    while (nextT < ac.currentTime + 0.6) {
+      var n = MEL[idx];
+      if (pos % 6 === 0) { var b = BASS[Math.floor(pos / 6) % BASS.length]; bell(mfreq(b), nextT, 0.05, 2.2); }
+      if (n[0]) bell(mfreq(n[0]), nextT, 0.09, Math.max(0.9, n[1] * EIGHTH * 1.4));
+      nextT += n[1] * EIGHTH; pos += n[1]; idx++;
+      if (idx >= MEL.length) { idx = 0; pos = 0; }
+    }
+  }
+  function startMusic() {
+    var c = ctx(); if (!c || musicOn) return;
+    if (!musicBus) { musicBus = c.createGain(); musicBus.gain.value = 0.35; musicBus.connect(master); }
+    musicOn = true; nextT = c.currentTime + 0.3; idx = 0; pos = 0;
+    musicBus.gain.cancelScheduledValues(c.currentTime); musicBus.gain.setValueAtTime(0.0001, c.currentTime);
+    musicBus.gain.exponentialRampToValueAtTime(0.35, c.currentTime + 3);
+    timer = setInterval(schedule, 200); schedule();
+  }
+  function stopMusic() {
+    if (!musicOn) return; musicOn = false; clearInterval(timer);
+    if (musicBus && ac) { musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); }
+  }
+  function xmas() { var d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26; }
+  function syncMusic() { if (musicWant && !muted && xmas() && userGesture) startMusic(); else stopMusic(); }
+  var userGesture = false;
+  ["pointerdown", "keydown"].forEach(function (ev) {
+    window.addEventListener(ev, function () { if (!userGesture) { userGesture = true; syncMusic(); } }, { once: true });
+  });
+
   // Optagede lyde hentes én gang og afspilles gennem samme lydstyrke og lydknap som resten
   var SAMPLES = {};
   function sample(url, vol) {
@@ -131,7 +178,9 @@ window.KrollionSound = (function () {
   return {
     play: function (name, arg) { if (!muted && S[name]) try { S[name](arg); } catch (e) {} },
     isMuted: function () { return muted; },
-    toggle: function () { muted = !muted; localStorage.setItem("krollion-muted", muted ? "1" : "0"); if (!muted) ctx(); return muted; },
+    toggle: function () { muted = !muted; localStorage.setItem("krollion-muted", muted ? "1" : "0"); if (!muted) ctx(); syncMusic(); return muted; },
+    music: function (on) { musicWant = on; syncMusic(); },
+    musicPlaying: function () { return musicOn; },
     unlock: function () { ctx(); }
   };
 })();
