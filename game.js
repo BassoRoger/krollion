@@ -549,7 +549,9 @@
       if (pending && norm(guess) === pending.input) { finishQuestion(pending.ans.name); return; }
       if (judge(q, guess)) { finishQuestion(guess); return; }
       if (window.KrollionRot && KrollionRot.check(guess)) { input.value = ""; input.focus(); return; }
-      var near = suggest(q, guess);
+      // grisen spiser aldrig sig selv, så her kommer intet forslag som "ris" eller "vin"
+      var selv = /^(gris|grisen|kroelli?on|krollion|svin|so|pattegris)$/.test(norm(guess));
+      var near = selv ? null : suggest(q, guess);
       if (near && !KrollionSettings.get("corrections")) { finishQuestion(near.name); return; }
       if (near) {
         pending = { input: norm(guess), ans: near };
@@ -561,7 +563,7 @@
       pending = null;
       msg.className = "miss"; SND.play("wrong");
       msg.textContent = "\u201d" + guess + "\u201d kender grisen ikke. Prøv igen.";
-      if (/^(gris|grisen|kroelli?on|krollion|svin|so|pattegris)$/.test(norm(guess))) { msg.textContent = "Kannibal? Grisen nægter at spise sig selv."; KrollionScene.shakeHead(); KrollionScene.say("Nej tak!", 1400); SND.play("oink"); }
+      if (selv) { msg.textContent = "Kannibal? Grisen nægter at spise sig selv."; KrollionScene.shakeHead(); KrollionScene.say("Nej tak!", 1400); SND.play("oink"); }
       if (KrollionSettings.get("clearWrong")) input.value = "";
       input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
       input.focus();
