@@ -36,7 +36,12 @@
     } catch (e) {}
   })();
   var POOL = window.KROLLION_QUESTIONS.map(parseQuestion);
-  var PACKS = (window.KROLLION_PACKS || []).map(function (p) { return p.map(parseQuestion); });
+  // Pakkerne læses først, når de skal spilles, så siden starter hurtigt selv med store svarlister
+  var PACKS = [];
+  (window.KROLLION_PACKS || []).forEach(function (p, k) {
+    var klar = null;
+    Object.defineProperty(PACKS, k, { enumerable: true, get: function () { return klar || (klar = p.map(parseQuestion)); } });
+  });
   var RAW_BY_Q = {};
   window.KROLLION_QUESTIONS.concat.apply(window.KROLLION_QUESTIONS, window.KROLLION_PACKS || []).forEach(function (x) { RAW_BY_Q[x.q] = x; });
   var ui = document.getElementById("ui");
@@ -215,6 +220,7 @@
   function parseQuestion(raw) {
     return {
       q: raw.q,
+      verb: raw.b === "verb",
       answers: markTop(raw.a.map(function (s) {
         var i = s.lastIndexOf(":");
         var star = s.charAt(0) === "*";
@@ -260,6 +266,10 @@
         if (dist <= allowed && dist < bestDist) { best = ans; bestDist = dist; }
       });
     });
+    if (!best && question.verb && x.indexOf(" ") > 0) {   // "at spise slik" tæller som "spise"
+      var ord = x.replace(/^(at|man|jeg|han|du|vi) /, "").split(" ")[0];
+      best = question.answers.filter(function (ans) { return ans.keys.indexOf(ord) >= 0; })[0] || null;
+    }
     return best;
   }
 
@@ -900,7 +910,7 @@
       '<div class="results">' + r.picks.map(function (p) {
         var raw = RAW_BY_Q[p.q];
         var pq = raw ? parseQuestion(raw) : null;
-        var top = pq ? pq.answers.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10) : [];
+        var top = pq ? pq.answers.slice().sort(function (a, b) { return (b.top ? 1 : 0) - (a.top ? 1 : 0) || a.pct - b.pct; }).slice(0, 10) : [];
         return '<details><summary><span class="q">' + esc(p.q) + '</span><span class="pts">+' + kg(p.pts) + ' kg</span></summary>' +
           '<p class="top-h">De 10 sjældneste svar</p><ul class="rare">' + top.map(function (a) {
             var ti = TIERS.indexOf(tierOf(a, pq));
