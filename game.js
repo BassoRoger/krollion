@@ -6,8 +6,10 @@
   var LAUNCH = new Date(2026, 11, 18); // dag 1
   var PRICE = "30 kr.";
   var RERUN_PRICE = "5 kr.";
-  var RERUN_LINK = "https://buy.stripe.com/dRmcMXfXF45x9rM2TcdEs01";   // Stripe-betalingslink til en ny daglig tur
-  var STRIPE_LINK = "https://buy.stripe.com/dRm9ALeTB0Tl5bwdxQdEs00"; // indsæt Stripe Payment Link her
+  // Stripe-betalingslink til en ny daglig tur. Knappen er skjult, så længe linket er tomt.
+  // Sæt "https://buy.stripe.com/dRmcMXfXF45x9rM2TcdEs01" ind, når funktionen verify-rerun ligger i Supabase.
+  var RERUN_LINK = "";
+  var STRIPE_LINK = "https://buy.stripe.com/dRm9ALeTB0Tl5bwdxQdEs00";
 
   // Sjældenhed: andelen af spillere med samme svar.
   var TIERS = [
@@ -385,14 +387,14 @@
   function hasUnlimited() { return store("krollion-unlimited") === true; }
 
   // ---------- Unlimited-licens: en kode fra serveren, der kan gemmes som link eller på en Google-konto ----------
-  function licenseCall(body) {
+  function licenseCall(body, fn) {
     var cfg = window.KROLLION_CONFIG || {};
     if (!cfg.SUPABASE_URL) return Promise.resolve({});
     var tok = window.KrollionAuth && KrollionAuth.user() ? KrollionAuth.token() : Promise.resolve(null);
     return tok.then(function (t) {
-      return fetch(cfg.SUPABASE_URL + "/functions/v1/verify-purchase", { method: "POST",
+      return fetch(cfg.SUPABASE_URL + "/functions/v1/" + (fn || "verify-purchase"), { method: "POST",
         headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + (t || cfg.SUPABASE_KEY), "Content-Type": "application/json" },
-        body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+        body: JSON.stringify(body) }).then(function (r) { return r.ok ? r.json() : {}; });   // Supabases fejlsvar har også et felt, der hedder code
     }).catch(function () { return {}; });
   }
   function licenseLink(code) { return location.origin + "/?k=" + code; }
@@ -417,6 +419,24 @@
       '<div class="row"><button class="btn ghost" id="close">Spil Unlimited</button></div></div>';
     modal.hidden = false; wireLicense();
     document.getElementById("close").onclick = function () { modal.hidden = true; playUnlimited(); };
+  }
+  // Et køb åbner først, når serveren har set betalingen hos Stripe.
+  // Kvitteringen ligger i browseren imens, så et netudfald ikke koster spilleren købet.
+  function checkPayment(p) {
+    var rerun = p.paid === "rerun";
+    store("krollion-betaling", p);
+    info("Tjekker betalingen", "<p>Det tager et øjeblik.</p>");
+    licenseCall(rerun ? { cs: p.cs, id: p.id } : { cs: p.cs }, rerun ? "verify-rerun" : "").then(function (r) {
+      if (rerun ? r.ok !== true : !r.code || r.valid === false) {
+        info("Betalingen er ikke bekræftet", '<p>Har du betalt, så prøv igen om lidt. Virker det stadig ikke, så skriv til os. Adressen står i <a href="betingelser.html">betingelserne</a>.</p>' +
+          '<div class="row"><button class="btn pink" id="pay-again">Prøv igen</button></div>');
+        document.getElementById("pay-again").onclick = function () { checkPayment(p); };
+        return;
+      }
+      localStorage.removeItem("krollion-betaling");
+      if (rerun) { modal.hidden = true; return startRound(dailySet(p.day), "daily", p.day); }
+      gotLicense(r.code); showLicense(r.code, "Tak for købet");
+    });
   }
   // logget ind: knyt en gemt kode til kontoen, eller hent kontoens kode på en ny enhed
   if (window.KrollionAuth) KrollionAuth.onChange(function (u) {
@@ -808,9 +828,9 @@
       '<ol class="board" id="board"><li class="muted">Henter listen</li></ol>' +
       (KrollionBoard.online ? '' : '<p class="small muted">Listen gemmes kun i denne browser, indtil databasen er koblet på.</p>') +
       '<div class="choice">' +
-      '<button class="btn pink wide" id="rerun">Prøv dagens tur igen · ' + RERUN_PRICE + '</button>' +
+      (RERUN_LINK ? '<button class="btn pink wide" id="rerun">Prøv dagens tur igen · ' + RERUN_PRICE + '</button>' : '') +
       '<button class="btn wide" id="onward">Videre til svarene</button>' +
-      '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
+      (RERUN_LINK ? '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' : '') +
       '</div></section></div>';
     document.getElementById("share").onclick = function () { share(r); };
     renderBoard(r); fillDist(r);
@@ -841,7 +861,7 @@
       var keep = r.best ? Object.assign({}, store("krollion-day-" + r.day), { stage: "done" }) : Object.assign(r, { stage: "done" });
       store("krollion-day-" + r.day, keep); showResult(r, true);
     };
-    document.getElementById("rerun").onclick = function () { openRerun(r); };
+    if (RERUN_LINK) document.getElementById("rerun").onclick = openRerun;
   }
 
   function renderBoard(r) {
@@ -866,17 +886,13 @@
     });
   }
 
-  function openRerun(r) {
+  function openRerun() {
     modal.innerHTML = '<div class="card"><h2 style="margin-top:0">Prøv dagens tur igen</h2>' +
       '<p>For ' + RERUN_PRICE + ' får du dagens ' + ROUND_SIZE + ' spørgsmål en gang til. Den nye vægt erstatter kun den gamle, hvis grisen bliver tungere.</p>' +
-      '<div class="row"><button class="btn pink" id="test-rerun">Betal ' + RERUN_PRICE + '</button><button class="btn ghost" id="close">Luk</button></div></div>';
+      '<div class="row"><button class="btn pink" id="pay">Betal ' + RERUN_PRICE + '</button><button class="btn ghost" id="close">Luk</button></div></div>';
     modal.hidden = false;
     document.getElementById("close").onclick = function () { modal.hidden = true; };
-    document.getElementById("test-rerun").onclick = function () {
-      if (RERUN_LINK) { window.location.href = RERUN_LINK; return; }
-      modal.hidden = true;
-      startRound(dailySet(r.day), "daily", r.day);
-    };
+    document.getElementById("pay").onclick = function () { window.location.href = RERUN_LINK; };
   }
 
   // ---------- resultat ----------
@@ -1006,17 +1022,7 @@
     return out + '</ul>';
   }
 
-  function openBuy() {
-    if (STRIPE_LINK) { window.location.href = STRIPE_LINK; return; }
-    modal.innerHTML = '<div class="card"><h2 style="font-family:Georgia,serif;margin-top:0">Unlimited for ' + PRICE + '</h2>' +
-      '<p>Betalingen kobles på med Stripe. Indtil da er dette en testversion.</p>' +
-      '<div class="row"><button class="btn pink" id="test-unl">Slå unlimited til (test)</button><button class="btn ghost" id="close">Luk</button></div></div>';
-    modal.hidden = false;
-    document.getElementById("close").onclick = function () { modal.hidden = true; };
-    document.getElementById("test-unl").onclick = function () {
-      store("krollion-unlimited", true); modal.hidden = true; playUnlimited();
-    };
-  }
+  function openBuy() { window.location.href = STRIPE_LINK; }
 
   // Søjler i stedet for svar, så beskeden ikke røber noget
   var BARS = "▂▄▅▇█";
@@ -1053,19 +1059,16 @@
       });
       return;
     }
-    if (!paid || !q.get("cs")) return showStart();
-    history.replaceState(null, "", location.pathname);
-    if (paid === "unlimited") {
-      store("krollion-unlimited", true);
-      showStart();
-      licenseCall({ cs: q.get("cs") }).then(function (r) {
-        if (r && r.code) { gotLicense(r.code); showLicense(r.code, "Tak for købet"); }
-        else playUnlimited();
-      });
-      return;
-    }
-    if (paid === "rerun") { var d = dayNumber(); return startRound(dailySet(d), "daily", d); }
     showStart();
+    var p = store("krollion-betaling");   // et køb, der ikke blev bekræftet sidst
+    if ((paid === "unlimited" || paid === "rerun") && q.get("cs")) {
+      history.replaceState(null, "", location.pathname);
+      p = { paid: paid, cs: q.get("cs"), day: dayNumber(), id: Math.random().toString(36).slice(2) + Date.now().toString(36), n: 0 };
+    }
+    if (!p) return;
+    p.n++;
+    if (p.n > 5 || (p.paid === "rerun" && p.day !== dayNumber())) return localStorage.removeItem("krollion-betaling");
+    checkPayment(p);
   })();
 })();
 
