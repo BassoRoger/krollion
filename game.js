@@ -394,7 +394,7 @@
     return tok.then(function (t) {
       return fetch(cfg.SUPABASE_URL + "/functions/v1/" + (fn || "verify-purchase"), { method: "POST",
         headers: { apikey: cfg.SUPABASE_KEY, Authorization: "Bearer " + (t || cfg.SUPABASE_KEY), "Content-Type": "application/json" },
-        body: JSON.stringify(body) }).then(function (r) { return r.ok ? r.json() : {}; });   // Supabases fejlsvar har også et felt, der hedder code
+        body: JSON.stringify(body) }).then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { return { error: e.error }; }); });   // Supabases fejlsvar har også et felt, der hedder code
     }).catch(function () { return {}; });
   }
   function licenseLink(code) { return location.origin + "/?k=" + code; }
@@ -427,6 +427,8 @@
     store("krollion-betaling", p);
     info("Tjekker betalingen", "<p>Det tager et øjeblik.</p>");
     licenseCall(rerun ? { cs: p.cs, id: p.id } : { cs: p.cs }, rerun ? "verify-rerun" : "").then(function (r) {
+      // shortcut: serveren har ingen Stripe-nøgle endnu, så et køb åbner uden tjek som før. Slet linjen, når nøglen er sat i Supabase.
+      if (!rerun && r.error === "no_key") { localStorage.removeItem("krollion-betaling"); store("krollion-unlimited", true); modal.hidden = true; return playUnlimited(); }
       if (rerun ? r.ok !== true : !r.code || r.valid === false) {
         info("Betalingen er ikke bekræftet", '<p>Har du betalt, så prøv igen om lidt. Virker det stadig ikke, så skriv til os. Adressen står i <a href="betingelser.html">betingelserne</a>.</p>' +
           '<div class="row"><button class="btn pink" id="pay-again">Prøv igen</button></div>');
