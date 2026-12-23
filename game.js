@@ -365,7 +365,7 @@
   // Unlimited spiller faste pakker på 7 i rækkefølge og starter forfra efter den sidste
   function unlimitedPacks() {
     var today = dailyPackIndex(dayNumber()), out = [];
-    for (var k = 0; k < PACKS.length; k++) if (k > DAILY_START || k < today) out.push(k);
+    for (var k = 0; k < PACKS.length; k++) if (k > today) out.push(k);   // kommende dage har lavere indeks end i dag
     return out.length ? out : [PACKS.length - 1];
   }
   function unlimitedCount() { return unlimitedPacks().length; }
