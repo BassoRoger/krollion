@@ -828,3 +828,13 @@ body.colorblind .results .tl.t3, body.colorblind .results .tl.t4, body.colorblin
   .pips-wrap small { font-size: 9px; letter-spacing: 0; white-space: nowrap; }
 }
 @media (max-width: 350px) { .pips-wrap small { display: none; } }
+
+/* udfordring fra en ven og boksen med næste tur */
+.ven-card { position: static; transform: none; width: 100%; margin: 0; padding: 12px 16px; font-size: 16px; text-align: center; }
+.morgen { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: rgba(58, 31, 20, .08); }
+.morgen .skin-pic { width: 104px; margin: 0; filter: grayscale(1) brightness(.6); }
+.morgen .kicker { margin: 0; }
+.morgen .ned { font-size: 26px; font-variant-numeric: tabular-nums; }
+.morgen p { margin: 2px 0 0; }
+div.lb-form { display: block; }   /* login-knappen fylder hele bredden, navnefeltet er en form med to kolonner */
+@media (max-width: 560px) { .title-top { margin-top: max(0px, calc(118px - 9vh)); } }   /* logoet går fri af de 4 knapper i hjørnet */

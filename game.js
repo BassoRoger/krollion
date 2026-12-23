@@ -451,6 +451,57 @@
     document.getElementById("pips").innerHTML = html;
   }
 
+  // ---------- udfordring: linket ?ven=dag-point viser en vens vægt ----------
+
+  // shortcut: husker kun den seneste vens gris, lav en liste, hvis flere venner skal kunne følges
+  function friend() { var v = store("krollion-ven"); return v && v.on === dayNumber() ? v : null; }
+  function friendCard() {
+    var v = friend();
+    if (!v) return "";
+    return '<p class="card ven-card">Din vens gris vejede <b>' + weight(v.total) + ' kg</b>' +
+      (v.day === dayNumber() ? '. Kan du slå den?' : ' på dag ' + v.day + '. Kan du slå den i dag?') + '</p>';
+  }
+  function friendNote(r) {
+    var v = r.mode === "daily" && r.day === dayNumber() && friend();
+    if (!v) return "";
+    var d = weight(r.best || r.total) - weight(v.total);
+    return '<p class="best-note' + (d > 0 ? ' up' : '') + '">' + (d > 0 ? 'Du slår din ven. Din gris er ' + d + ' kg tungere.' :
+      d < 0 ? 'Din ven fører. Din gris mangler ' + -d + ' kg.' : 'Dødt løb. Jeres grise vejer det samme.') + '</p>';
+  }
+
+  // ---------- i morgen: dage i træk, næste skin og tid til midnat ----------
+
+  function nextSkin() { return KrollionSkins.LIST.filter(function (sk) { return !KrollionSkins.unlocked(sk); })[0]; }
+  function days(n) { return n + (n === 1 ? "\u00a0dag" : "\u00a0dage"); }
+  function streakText() {
+    var n = KrollionSkins.streak().count, next = nextSkin();
+    return days(n) + " i træk." + (next ? " " + next.name + " låses op om " + days(next.days - n) + "." : "");
+  }
+  function tomorrowBox() {
+    return '<div class="morgen">' + (nextSkin() ? '<canvas class="skin-pic" id="next-skin" width="150" height="96" aria-hidden="true"></canvas>' : '') +
+      '<div><div class="kicker" id="ned-h">Næste tur om</div><b class="ned" id="ned"></b><p class="small muted">' + streakText() + '</p></div></div>';
+  }
+  var tomorrowId = null;
+  function runTomorrow() {
+    var draw = function () { var cv = document.getElementById("next-skin"); if (cv) KrollionScene.preview(nextSkin(), cv); };
+    draw(); setTimeout(draw, 400);
+    var day = dayNumber();
+    var tick = function () {
+      var el = document.getElementById("ned"), now = new Date();
+      if (!el) { clearInterval(tomorrowId); return; }
+      if (dayNumber() !== day) {   // siden stod åben hen over midnat
+        clearInterval(tomorrowId);
+        document.getElementById("ned-h").textContent = "Ny gris er klar";
+        el.outerHTML = '<button class="btn pink" id="new-day">Spil dagens tur</button>';
+        document.getElementById("new-day").onclick = function () { location.reload(); };
+        return;
+      }
+      var s = Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000);
+      el.textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":");
+    };
+    clearInterval(tomorrowId); tick(); tomorrowId = setInterval(tick, 1000);
+  }
+
   // ---------- start ----------
 
   function showStart() {
@@ -465,8 +516,9 @@
       '<h1 class="logo-big">KRØLLION</h1>' +
       '<p class="title-sub">Den daglige gris</p>' +
       '<p class="title-line">' + ROUND_SIZE + ' spørgsmål · ' + SECONDS + ' sekunder hver · sjældne svar giver tunge grise</p>' +
+      (KrollionSkins.streak().count > 1 ? '<p class="title-line">' + streakText() + '</p>' : '') +
       '</header>' +
-      '<div class="title-bottom">' +
+      '<div class="title-bottom">' + friendCard() +
       '<button class="start-btn" id="go">Send grisen af sted</button>' +
       '<div class="start-links">' +
       '<button class="link-btn" type="button" id="howto-link">Sådan spiller du</button>' +
@@ -496,7 +548,8 @@
       var mine = localStorage.getItem("krollion-claimed-" + day) === "1";   // samme browser må starte igen efter genindlæsning
       (mine ? Promise.resolve(true) : KrollionBoard.claim(day)).then(function (ok) {
         btn.disabled = false;
-        if (ok) { localStorage.setItem("krollion-claimed-" + day, "1"); return startRound(dailySet(day), "daily", day); }
+        // to ens telefoner på samme wifi ligner én enhed, så den, der kommer fra en vens link, må altid spille
+        if (ok || friend()) { localStorage.setItem("krollion-claimed-" + day, "1"); return startRound(dailySet(day), "daily", day); }
         info("Dagens tur er allerede spillet", '<p>Dagens gris er allerede sendt af sted fra denne enhed. En ny tur kommer ved midnat.</p>' +
           '<p>Med Unlimited kan du spille så mange ekstra ture, du vil.</p>' +
           '<div class="row"><button class="btn pink" id="claim-unl">' + (hasUnlimited() ? "Spil Unlimited" : "Køb Unlimited") + '</button></div>');
@@ -744,9 +797,10 @@
       '<div class="kicker">Slagtesedlen</div>' +
       '<div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<p class="facts"><span>+' + kg(r.total) + ' kg på turen</span><span>Tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af dagens grise</span></p>' +
-      curveSvg(r.total) +
+      friendNote(r) + curveSvg(r.total) +
       (r.best ? '<p class="best-note">Din første gris vejede ' + weight(r.best) + ' kg. Den er tungere, så den tæller stadig på toplisten.</p>' : '') +
       (r.record ? '<p class="best-note up">Ny rekord. Din gamle gris vejede ' + weight(r.record) + ' kg, og den nye vægt tæller nu.</p>' : '') +
+      '<div class="row"><button class="btn pink" id="share">Udfordr en ven</button></div>' +
       '<h3 class="lb-h">Dagens tungeste grise</h3>' +
       (sent ? '' : (window.KrollionAuth && KrollionAuth.user()
         ? '<form class="lb-form" id="lb-form"><input class="answer" id="lb-name" maxlength="20" placeholder="Dit navn på listen" value="' + esc(KrollionBoard.name()) + '"><button class="btn" type="submit">Kom på listen</button></form>'
@@ -758,6 +812,7 @@
       '<button class="btn wide" id="onward">Videre til svarene</button>' +
       '<p class="small muted">Prøv igen: samme 7 spørgsmål en gang til. Den nye vægt tæller kun, hvis grisen bliver tungere. Trykker du Videre, ser du svarene, og så kan dagens tur ikke tages om.</p>' +
       '</div></section></div>';
+    document.getElementById("share").onclick = function () { share(r); };
     renderBoard(r); fillDist(r);
     wireBoardForm(r);
   }
@@ -896,8 +951,8 @@
     state = { picks: r.picks, i: ROUND_SIZE };
     hud();
     if (instant) KrollionScene.jumpTo(r.total);
-    var area = KrollionScene.areaFor(r.total);
     var correct = r.picks.filter(function (p) { return p.pts > 0; }).length;
+    var today = r.mode === "daily" && r.day === dayNumber();
     ui.innerHTML =
       '<div class="scroll result-scroll"><p class="scroll-hint">Scroll for resultat</p>' +
       '<section class="card sheet result" id="result">' +
@@ -905,7 +960,9 @@
       '<div class="kicker">Din gris vejer</div><div class="score-big">' + weight(r.total) + ' kg</div>' +
       '<div class="facts"><span>' + correct + ' af ' + ROUND_SIZE + ' rigtige</span><span>+' + kg(r.total) + ' kg</span></div>' +
       curveSvg(r.total) +
-      '<p class="small muted" style="margin:0">Din gris er tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af grisene ' + (r.mode === "daily" ? "i dag" : "i pakke " + ((r.pack || 0) + 1)) + '.</p>' +
+      '<p class="small muted" style="margin:0">Din gris er tungere end <b id="pct">' + percentile(r.total, makeDist([])) + '</b> % af grisene ' + (r.mode === "daily" ? "i dag" : "i pakke " + ((r.pack || 0) + 1)) + '.</p>' + friendNote(r) +
+      '<div class="row"><button class="btn pink" id="share">' + (today ? 'Udfordr en ven' : 'Del resultat') + '</button></div>' +
+      (today ? tomorrowBox() : '') +
       '<div class="ad mrec" aria-label="Annonce">Annonce 300 × 250</div>' +
       '<div class="results">' + r.picks.map(function (p) {
         var raw = RAW_BY_Q[p.q];
@@ -917,10 +974,10 @@
             return '<li' + (p.name === a.name ? ' class="mine"' : '') + '><span>' + esc(a.name) + '</span><span class="tl t' + (ti + 1) + '">' + TIERS[ti].name + '</span></li>';
           }).join("") + '</ul></details>';
       }).join("") + '</div>' +
-      '<div class="row"><button class="btn" id="share">Kopiér resultat</button></div>' +
       unlimitedBox() + '</section></div>';
 
-    document.getElementById("share").onclick = function () { share(r, area); };
+    document.getElementById("share").onclick = function () { share(r); };
+    if (today) runTomorrow();
     fillDist(r);
     var play = document.getElementById("play-unl"); if (play) play.onclick = function () { playUnlimited(); };
     var buy = document.getElementById("buy"); if (buy) buy.onclick = openBuy;
@@ -937,7 +994,7 @@
       return '<div class="unl"><h3>Unlimited</h3><p class="small">Så mange ture du vil, og alle tidligere dage.</p>' +
         '<button class="btn pink wide" id="play-unl">Ny tur</button>' + archiveList() + '</div>';
     }
-    return '<div class="unl"><h3>Sulten efter mere?</h3><p class="small">Krøllion Unlimited giver ubegrænsede ture og arkivet. Engangskøb til ' + PRICE + '.</p>' +
+    return '<div class="unl"><h3>Sulten efter mere?</h3><p class="small">Krøllion Unlimited giver ubegrænsede ture og arkivet. Engangskøb til ' + PRICE + '</p>' +
       '<button class="btn pink wide" id="buy">Køb Unlimited for ' + PRICE + '</button></div>';
   }
 
@@ -961,18 +1018,32 @@
     };
   }
 
-  function share(r, area) {
-    var text = "Krøllion " + (r.mode === "daily" ? "dag " + r.day : "unlimited") + "\n" +
-      "Min gris vejede " + weight(r.total) + " kg ved slagteriet\n" +
-      r.picks.map(function (p) { return "+" + kg(p.pts); }).join(" ") + (KrollionSettings.get("shareLink") ? "\n" + location.href : "");
+  // Søjler i stedet for svar, så beskeden ikke røber noget
+  var BARS = "▂▄▅▇█";
+  function share(r) {
+    var pts = r.best || r.total, picks = r.bestPicks || r.picks, today = r.mode === "daily" && r.day === dayNumber();
+    var text = "Krøllion " + (r.mode === "daily" ? "dag " + r.day : "Unlimited") + "\n" +
+      picks.map(function (p) { return p.pts ? BARS.charAt(tierByName(p.tier)) : "▁"; }).join("") + " " + weight(pts) + " kg\n" +
+      "Jo sjældnere svar, jo tungere gris." + (today ? " Kan du slå mig?" : "") +
+      (KrollionSettings.get("shareLink") ? "\n" + location.origin + location.pathname + (today ? "?ven=" + r.day + "-" + pts : "") : "");
     var btn = document.getElementById("share");
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { btn.textContent = "Kopieret"; }, function () { btn.textContent = "Kunne ikke kopiere"; });
+    var copy = function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { btn.textContent = "Kopieret. Indsæt beskeden i en chat"; }, function () { btn.textContent = "Kunne ikke kopiere"; });
+    };
+    // telefoner har en delemenu med beskeder, computere får teksten kopieret
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ text: text }).catch(function (e) { if (e.name !== "AbortError") copy(); });
+    else copy();
   }
 
   KrollionScene.init();
   // tilbage fra Stripe: ?paid=unlimited eller ?paid=rerun
   (function () {
     var q = new URLSearchParams(location.search), paid = q.get("paid"), k = q.get("k");
+    var ven = /^(\d{1,4})-(\d{1,3})$/.exec(q.get("ven") || "");
+    if (ven) {   // åbnet fra en vens udfordring
+      history.replaceState(null, "", location.pathname);
+      if (+ven[2] <= CURVE.max) store("krollion-ven", { day: +ven[1], total: +ven[2], on: dayNumber() });
+    }
     if (k) {   // åbnet fra et gemt Unlimited-link
       history.replaceState(null, "", location.pathname);
       showStart();
