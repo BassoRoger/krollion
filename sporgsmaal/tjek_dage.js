@@ -6,7 +6,7 @@ var LUKKET = /Pokémon|et land|EU-land|hovedstad|amerikansk stat|italiensk regio
 var P = window.KROLLION_PACKS, antal = +process.argv[2] || 7, fejl = 0;
 var nu = new Date(), idag = Math.round((new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()) - new Date(2026, 11, 18)) / 864e5) + 1;
 for (var dag = idag; dag < idag + antal; dag++) {
-  var pakke = P[30 - dag], tynde = [];
+  var pakke = P[dag <= 30 ? 30 - dag : dag + 23], tynde = [];   // dag 31 er pakke 55, samme regel som dailyPackIndex i game.js
   if (!pakke) { console.log("Dag " + dag + ": INGEN PAKKE, spillet bruger den gamle pulje"); fejl++; continue; }
   if (pakke.length !== 7) { console.log("Dag " + dag + ": " + pakke.length + " spørgsmål"); fejl++; }
   pakke.forEach(function (q) {

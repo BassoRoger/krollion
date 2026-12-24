@@ -223,6 +223,7 @@
     return {
       q: raw.q,
       verb: raw.b === "verb",
+      nej: raw.nej ? " " + raw.nej + " " : "",
       answers: markTop(raw.a.map(function (s) {
         var i = s.lastIndexOf(":");
         var star = s.charAt(0) === "*";
@@ -257,9 +258,14 @@
     return d[m][n];
   }
 
+  // Spørgsmål med "nej" (dag 31 og frem): rigtigt stavede ord, der ellers ville gå for en slåfejl ("drage" er ikke "krage"), og negative tal.
+  function afvist(question, input) {
+    return !!question.nej && (/^\s*-\s*\d/.test(input) || question.nej.indexOf(" " + norm(input) + " ") >= 0);
+  }
+
   function judge(question, input) {
     var x = norm(input || "");
-    if (!x) return null;
+    if (!x || afvist(question, input)) return null;
     var best = null, bestDist = 99;
     question.answers.forEach(function (ans) {
       ans.keys.forEach(function (k) {
@@ -272,13 +278,17 @@
       var ord = x.replace(/^(at|man|jeg|han|du|vi) /, "").split(" ")[0];
       best = question.answers.filter(function (ans) { return ans.keys.indexOf(ord) >= 0; })[0] || null;
     }
+    if (!best && question.nej) {   // "i bussen" tæller som "bussen", "mine nøgler" som "nøgler"
+      var kort = x.replace(/^(i|paa|til|hos|ved|min|mit|mine|den|det) /, "");
+      if (kort !== x) return judge(question, kort);
+    }
     return best;
   }
 
   // Forslag, når svaret er tæt på, men ikke tæt nok til at blive godkendt direkte.
   function suggest(question, input) {
     var x = norm(input || "");
-    if (x.length < 3) return null;
+    if (x.length < 3 || afvist(question, input)) return null;
     var xt = x.split(" ").filter(function (w) { return w.length >= 3; });
     var best = null, bestScore = 0;
     question.answers.forEach(function (ans) {
@@ -352,11 +362,12 @@
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return Math.max(1, Math.round((today - LAUNCH) / 864e5) + 1);
   }
-  // Dagens tur tager pakke 30, 29, 28 ... bagud fra pakke 30 (dag 1 = pakke 30).
+  // Dagens tur tager pakke 30, 29, 28 ... bagud fra pakke 30 (dag 1 = pakke 30). Dag 31 er pakke 55, dag 32 pakke 56 og så frem.
   // Unlimited bruger de pakker, der ikke er dagens tur i dag eller senere: de tidligere dages og
   // nye pakker lagt nederst i packs.js (pakke 31 og frem). Så ser ingen dagens spørgsmål før tid.
   var DAILY_START = 29;   // indeks for pakke 30
-  function dailyPackIndex(day) { return DAILY_START + 1 - day; }
+  var DAG31 = 54;         // indeks for pakke 55
+  function dailyPackIndex(day) { return day <= DAILY_START + 1 ? DAILY_START + 1 - day : DAG31 + day - DAILY_START - 2; }
   function dailySet(day) {
     var k = dailyPackIndex(day);
     if (k >= 0 && PACKS[k]) return PACKS[k];
@@ -366,8 +377,11 @@
   }
   // Unlimited spiller faste pakker på 7 i rækkefølge og starter forfra efter den sidste
   function unlimitedPacks() {
-    var today = dailyPackIndex(dayNumber()), out = [];
-    for (var k = 0; k < PACKS.length; k++) if (k > today) out.push(k);   // kommende dage har lavere indeks end i dag
+    var d = dayNumber(), out = [];
+    for (var k = 0; k < PACKS.length; k++) {
+      var dag = k >= DAG31 ? k - DAG31 + DAILY_START + 2 : DAILY_START + 1 - k;   // 0 eller lavere: pakken er aldrig dagens tur
+      if (dag < d) out.push(k);
+    }
     return out.length ? out : [PACKS.length - 1];
   }
   function unlimitedCount() { return unlimitedPacks().length; }
@@ -427,8 +441,6 @@
     store("krollion-betaling", p);
     info("Tjekker betalingen", "<p>Det tager et øjeblik.</p>");
     licenseCall(rerun ? { cs: p.cs, id: p.id } : { cs: p.cs }, rerun ? "verify-rerun" : "").then(function (r) {
-      // shortcut: serveren har ingen Stripe-nøgle endnu, så et køb åbner uden tjek som før. Slet linjen, når nøglen er sat i Supabase.
-      if (!rerun && r.error === "no_key") { localStorage.removeItem("krollion-betaling"); store("krollion-unlimited", true); modal.hidden = true; return playUnlimited(); }
       if (rerun ? r.ok !== true : !r.code || r.valid === false) {
         info("Betalingen er ikke bekræftet", '<p>Har du betalt, så prøv igen om lidt. Virker det stadig ikke, så skriv til os. Adressen står i <a href="betingelser.html">betingelserne</a>.</p>' +
           '<div class="row"><button class="btn pink" id="pay-again">Prøv igen</button></div>');
