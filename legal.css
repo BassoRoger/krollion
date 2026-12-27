@@ -6,3 +6,10 @@ h1 { font-size: 34px; margin: 0 0 4px; }
 h2 { font-size: 20px; margin: 32px 0 6px; }
 .updated { color: #6b5d50; margin: 0 0 24px; }
 .todo { background: #f6e4a1; padding: 1px 5px; border-radius: 3px; }
+.sider { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 48px 0 0; padding-top: 16px; border-top: 1px solid #d9cbb5; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid #e2d6c2; vertical-align: top; }
+th { font-size: 14px; color: #6b5d50; }
+td.tal, th.tal { text-align: right; padding-right: 0; padding-left: 10px; white-space: nowrap; }
+.note { color: #6b5d50; font-size: 14px; margin: 0 0 8px; }
+td a { white-space: nowrap; }

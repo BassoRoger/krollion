@@ -1,0 +1,23 @@
+name: Dagsarkiv
+on:
+  schedule:
+    - cron: "20 23 * * *"   # 00.20 dansk vintertid, 01.20 sommertid
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  byg:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node byg-sider.js
+      - run: |
+          git add arkiv sitemap.xml robots.txt
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Dagsarkivet er opdateret"
+          git push
+          # et push med GITHUB_TOKEN starter ikke selv en ny udgivelse
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -560,7 +560,7 @@
       '<button class="link-btn box" type="button" id="archive-link">Arkiv</button>' +
       '<button class="link-btn box" type="button" id="unl-link">Unlimited</button>' +
       '</div>' +
-      '<p class="legal"><a href="betingelser.html">Betingelser</a> · <a href="privatliv.html">Privatliv</a></p>' +
+      '<p class="legal"><a href="regler.html">Regler</a> · <a href="om.html">Om spillet</a> · <a href="arkiv/">Dagsarkiv</a> · <a href="betingelser.html">Betingelser</a> · <a href="privatliv.html">Privatliv</a></p>' +
       '<div class="ad banner" aria-label="Annonce">Annonce 320 × 50</div>' +
       '</div></div>';
     document.getElementById("howto-link").onclick = function () { info("Sådan spiller du", howtoHtml()); };

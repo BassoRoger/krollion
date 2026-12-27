@@ -577,7 +577,7 @@ body.low-power .crt { animation: none; }
   .tile:hover svg, .tile:hover span { color: #3a1f14; }
   .menu-foot a:hover { color: #c2665d; }
 }
-.menu-foot { display: flex; gap: 18px; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(58, 31, 20, .15); }
+.menu-foot { display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(58, 31, 20, .15); }
 .menu-foot a { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); text-decoration: none; transition: color .18s ease-out; }
 .menu-foot svg { width: 16px; height: 16px; }
 @media (max-width: 420px) { .tile { grid-template-columns: 1fr; padding: 12px; } .tile svg { grid-row: auto; margin-bottom: 6px; } }
